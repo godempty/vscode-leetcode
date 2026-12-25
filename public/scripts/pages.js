@@ -1,0 +1,383 @@
+function element(tag, className, text) {
+	const el = document.createElement(tag);
+	if (className) el.className = className;
+	if (text != null) el.textContent = text;
+	return el;
+}
+
+function action(text, handler, className = '') {
+	const el = element('button', className, text);
+	el.type = 'button';
+	el.onclick = handler;
+	return el;
+}
+
+function picker(label, choices, current) {
+	const select = element('select');
+	select.setAttribute('aria-label', label);
+	for (const { name, id } of choices) select.add(new Option(name, id, false, id === current));
+	return select;
+}
+
+function localTime(timestamp) {
+	return new Date(Number(timestamp) * 1000).toLocaleString(undefined, {
+		dateStyle: 'medium',
+		timeStyle: 'short',
+	});
+}
+
+export function setupPages(main, config, send, request, setReading) {
+	const description = document.getElementById('description');
+	const reader = document.getElementById('reader');
+	const tabs = document.querySelectorAll('header [data-page]');
+	const languageName = (id) => config.languages.find((lang) => lang.id === id)?.name || id;
+	const views = new Map([['description', description]]);
+	const scroll = new Map();
+	let current = 'description';
+	let requestId = 0;
+	const pending = new Map();
+
+	function load(query, target, render) {
+		const id = ++requestId;
+		const loading = element('div', 'page-note', 'Loading…');
+		loading.setAttribute('role', 'status');
+		target.replaceChildren(loading);
+		pending.set(id, (data) => {
+			if (!loading.parentNode) return;
+			if (data.error) {
+				loading.textContent = data.error;
+				loading.append(action('Retry', () => load(query, target, render), 'text-action'));
+				return;
+			}
+			loading.remove();
+			render(data);
+		});
+		request({ ...query, requestId: id });
+	}
+
+	function open(page) {
+		if (
+			!['description', 'editorial', 'solutions', 'submissions', 'solution', 'submission'].includes(
+				page,
+			)
+		)
+			return;
+		const section =
+			page === 'solution' ? 'solutions' : page === 'submission' ? 'submissions' : page;
+		scroll.set(current, main.scrollTop);
+		current = page;
+		for (const tab of tabs) tab.setAttribute('aria-pressed', String(tab.dataset.page === section));
+		if (description.hidden !== (page !== 'description')) setReading(page !== 'description');
+		description.hidden = page !== 'description';
+		reader.hidden = !description.hidden;
+		if (page !== 'description') {
+			if (!views.has(page)) {
+				const view = element('div', 'reader-page');
+				views.set(page, view);
+				if (page === 'editorial') load({ page }, view, (data) => article(view, data.article, true));
+				else list(view, page);
+			}
+			reader.replaceChildren(views.get(page));
+		}
+		main.scrollTop = scroll.get(page) || 0;
+	}
+
+	function detail(page, id, submitted) {
+		const parent = page === 'solution' ? 'solutions' : 'submissions';
+		const view = element('div', 'reader-page');
+		view.append(
+			action(
+				parent === 'solutions' ? '← All solutions' : '← All submissions',
+				() => open(parent),
+				'back',
+			),
+		);
+		const body = element('div');
+		view.append(body);
+		views.set(page, view);
+		scroll.delete(page);
+		open(page);
+		if (submitted) submission(body, submitted, true);
+		else
+			load({ page, id: String(id) }, body, (data) =>
+				page === 'solution'
+					? article(body, data.article, false)
+					: submission(body, data.detail, false),
+			);
+	}
+
+	function list(view, page) {
+		const community = page === 'solutions';
+		const head = element('div', 'page-head');
+		const title = element('h2', null, community ? 'Solutions' : 'Submissions');
+		const rows = element('div', 'entries');
+		const more = element('div', 'more');
+		const filters = element('form', 'filters');
+		const language = picker(
+			'Language',
+			[{ id: '', name: 'All languages' }, ...config.languages],
+			config.language,
+		);
+		const sort = picker('Sort solutions', [
+			{ id: 'votes', name: 'Most votes' },
+			{ id: 'recent', name: 'Newest' },
+		]);
+		const search = element('input');
+		search.type = 'search';
+		search.placeholder = 'Search solutions';
+		search.setAttribute('aria-label', search.placeholder);
+		const reload = () => {
+			rows.replaceChildren();
+			next();
+		};
+		function next() {
+			const offset = rows.childElementCount;
+			const query = { page, offset };
+			if (community)
+				Object.assign(query, {
+					language: language.value,
+					recent: sort.value === 'recent',
+					search: search.value.trim(),
+				});
+			load(query, more, ({ items, hasNext }) => {
+				if (!offset && !items.length) {
+					const empty = element(
+						'div',
+						'page-note',
+						community ? 'No solutions found.' : 'No submissions for this problem yet.',
+					);
+					if (community && (language.value || search.value))
+						empty.append(
+							action(
+								'Show all languages',
+								() => {
+									language.value = '';
+									search.value = '';
+									reload();
+								},
+								'text-action',
+							),
+						);
+					more.append(empty);
+				}
+				for (const item of items) {
+					const row = action(
+						'',
+						() => detail(community ? 'solution' : 'submission', item.id),
+						'entry',
+					);
+					if (community) {
+						row.append(element('strong', null, item.title));
+						const tags = element('div', 'chips');
+						for (const tag of item.tags.slice(0, 5)) tags.append(element('span', null, tag));
+						row.append(
+							tags,
+							element(
+								'small',
+								null,
+								[item.author, item.votes + ' votes', item.views + ' views']
+									.filter(Boolean)
+									.join('  ·  '),
+							),
+						);
+					} else {
+						const status = element(
+							'strong',
+							item.statusDisplay === 'Accepted' ? 'passed' : 'failed',
+							item.statusDisplay,
+						);
+						row.append(status, element('small', null, localTime(item.timestamp)));
+						row.append(
+							element(
+								'span',
+								'metrics',
+								[languageName(item.lang), item.runtime, item.memory]
+									.filter((value) => value && value !== 'N/A')
+									.join('  ·  '),
+							),
+						);
+					}
+					rows.append(row);
+				}
+				if (hasNext) more.append(action('Load more', next, 'text-action'));
+			});
+		}
+		head.append(title, action('↻ Refresh', reload));
+		view.append(head);
+		if (community) {
+			filters.append(search, language, sort);
+			filters.onsubmit = (event) => {
+				event.preventDefault();
+				reload();
+			};
+			language.onchange = sort.onchange = reload;
+			search.onsearch = () => {
+				if (!search.value) reload();
+			};
+			view.append(filters);
+		}
+		view.append(rows, more);
+		reload();
+	}
+
+	function addCodeTools(pre, switches) {
+		const bar = element('div', 'code-bar');
+		const copy = action('Copy', () => {
+			const visible = bar.parentNode.querySelector('pre:not([hidden])');
+			send('copy', visible.textContent);
+			copy.textContent = 'Copied';
+			setTimeout(() => {
+				copy.textContent = 'Copy';
+			}, 1400);
+		});
+		bar.append(switches, copy);
+		const wrap = element('div', 'snippet');
+		pre.before(wrap);
+		wrap.append(bar, pre);
+		return wrap;
+	}
+
+	function article(body, doc, official) {
+		if (!doc?.html) {
+			body.append(
+				element(
+					'div',
+					'page-note',
+					doc?.locked
+						? 'This article is restricted for your LeetCode account.'
+						: 'No written article available.',
+				),
+			);
+			if (official)
+				body.append(action('Browse community solutions', () => open('solutions'), 'text-action'));
+			return;
+		}
+		body.append(element('h1', null, doc.title || 'Editorial'));
+		if (doc.author) body.append(element('small', 'byline', doc.author));
+		const text = element('div', 'article-text');
+		// Only insert HTML produced by our Markdown renderer with raw HTML disabled.
+		text.innerHTML = doc.html;
+		body.append(text);
+		window.renderMath(text);
+		const langOf = (pre) =>
+			pre?.querySelector('code')?.className.match(/language-([^ ]+)/)?.[1] || '';
+		for (const pre of text.querySelectorAll('pre')) {
+			if (pre.closest('.snippet')) continue;
+			const blocks = [pre];
+			const langs = [langOf(pre)];
+			let next = pre.nextElementSibling;
+			while (langs[0] && next?.tagName === 'PRE' && langOf(next) && !langs.includes(langOf(next))) {
+				blocks.push(next);
+				langs.push(langOf(next));
+				next = next.nextElementSibling;
+			}
+			const labels = langs.map((id) => languageName(id.toLowerCase()) || 'Code');
+			if (blocks.length === 1) {
+				addCodeTools(pre, element('span', null, labels[0]));
+				continue;
+			}
+			const preferred = languageName(config.language)?.toLowerCase();
+			const selected = Math.max(
+				0,
+				labels.findIndex((label) => label.toLowerCase() === preferred),
+			);
+			const select = picker(
+				'Code language',
+				labels.map((name, i) => ({ id: String(i), name })),
+				String(selected),
+			);
+			const wrap = addCodeTools(pre, select);
+			wrap.append(...blocks.slice(1));
+			select.onchange = () =>
+				blocks.forEach((block, i) => {
+					block.hidden = i !== select.selectedIndex;
+				});
+			select.onchange();
+		}
+	}
+
+	function submission(body, item, latest) {
+		const passed = item.statusDisplay === 'Accepted';
+		const heading = element('div', 'verdict');
+		heading.append(element('h2', passed ? 'passed' : 'failed', item.statusDisplay));
+		if (item.totalTestcases)
+			heading.append(
+				element('span', null, item.totalCorrect + ' / ' + item.totalTestcases + ' cases passed'),
+			);
+		body.append(
+			heading,
+			element(
+				'small',
+				'byline',
+				[languageName(item.lang), localTime(item.timestamp)].join('  ·  '),
+			),
+		);
+		const stats = element('div', 'performance');
+		for (const [label, value, percent] of [
+			['Runtime', item.runtime, item.runtimePercentile],
+			['Memory', item.memory, item.memoryPercentile],
+		]) {
+			if (!value || value === 'N/A') continue;
+			const stat = element('div');
+			stat.append(element('small', null, label), element('strong', null, value));
+			if (Number(percent) > 0)
+				stat.append(element('small', null, 'Beats ' + Number(percent).toFixed(2) + '%'));
+			stats.append(stat);
+		}
+		if (stats.children.length) body.append(stats);
+		if (latest) body.append(action('Full report', () => send('submissionReport'), 'text-action'));
+		const fields = [
+			['Compile error', item.compileError],
+			['Runtime error', item.runtimeError],
+			['Last input', item.lastTestcase],
+			['Stdout', item.stdOutput],
+			['Output', item.codeOutput],
+			['Expected', item.expectedOutput],
+		];
+		for (const [label, value] of passed ? [] : fields) {
+			const str = Array.isArray(value) ? value.join('\n') : value;
+			if (str == null || str === '') continue;
+			body.append(element('h3', null, label), element('pre', 'diagnostic', str));
+		}
+		if (item.code != null) {
+			const code = element('pre', '', item.code);
+			body.append(code);
+			addCodeTools(code, element('span', null, languageName(item.lang) || 'Code'));
+		}
+	}
+
+	for (const tab of tabs) tab.onclick = () => open(tab.dataset.page);
+	main.addEventListener('click', (event) => {
+		const link = event.target.closest('a[href]');
+		if (!link) return;
+		const href = link.getAttribute('href');
+		if (!URL.canParse(href, 'https://leetcode.com/')) return event.preventDefault();
+		const url = new URL(href, 'https://leetcode.com/');
+		if (!['https:', 'http:'].includes(url.protocol)) return event.preventDefault();
+		if (!/(^|\.)leetcode\.com$/.test(url.hostname)) return;
+		event.preventDefault();
+		const match = url.pathname.match(
+			/^\/problems\/([^/]+)(?:\/(editorial|solutions|submissions))?/,
+		);
+		if (match?.[1] === config.slug) open(match[2] || 'description');
+		else if (match) send('question', match[1]);
+		else if (url.hash) document.getElementById(url.hash.slice(1))?.scrollIntoView();
+	});
+	open(config.page || 'description');
+	return {
+		open,
+		receive(data) {
+			if (data.command === 'navigate') open(data.page);
+			if (data.command === 'page') {
+				const done = pending.get(data.requestId);
+				pending.delete(data.requestId);
+				done?.(data);
+			}
+			if (data.command === 'submitted') {
+				views.delete('submissions');
+				scroll.delete('submissions');
+				detail('submission', data.detail.id, data.detail);
+			}
+		},
+	};
+}

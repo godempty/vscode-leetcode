@@ -1,26 +1,18 @@
 import * as vscode from 'vscode';
 import { globalState } from './globalState';
 import { leetcodeClient } from './leetCodeClient';
-import { leetnotionManager } from './leetnotionManager';
 import { queryUserData } from './request/query-user-data';
-import { urls, UserStatus } from './shared';
+import { UserStatus } from './shared';
+import { receiveBrowserCookie } from './utils/browserCookieSync';
 import { handleError } from './utils/errorUtils';
-import { hasNotionIntegrationEnabled } from './utils/settingUtils';
-import { parseQuery } from './utils/toolUtils';
-import { DialogType, openUrl, promptForOpenOutputChannel } from './utils/uiUtils';
 
 class LeetCodeManager {
 	private currentUser: string | undefined;
-	private userStatus: UserStatus;
+	private userStatus = UserStatus.SignedOut;
+	private signingIn = false;
 
 	private readonly _onStatusChanged = new vscode.EventEmitter<void>();
 	public readonly onStatusChanged: vscode.Event<void> = this._onStatusChanged.event;
-
-	constructor() {
-		this.currentUser = undefined;
-		this.userStatus = UserStatus.SignedOut;
-		this.handleUriSignIn = this.handleUriSignIn.bind(this);
-	}
 
 	public async getLoginStatus(): Promise<void> {
 		try {
@@ -48,128 +40,50 @@ class LeetCodeManager {
 	}
 
 	private async updateUserStatusWithCookie(cookie: string): Promise<void> {
+		const data = await queryUserData(cookie);
+		if (!data.isSignedIn || !data.username) {
+			throw new Error('The LeetCode session is invalid or expired. Sign in again on leetcode.com.');
+		}
 		await globalState.setCookie(cookie);
-		const data = await queryUserData();
-		globalState.setUserStatus(data);
+		await globalState.setUserStatus(data);
 		leetcodeClient.initialize();
-		if (data.username) {
-			vscode.window.showInformationMessage(`Successfully logged in to leetcode: ${data.username}.`);
-			this.currentUser = data.username;
-			this.userStatus = UserStatus.SignedIn;
-			this._onStatusChanged.fire();
-		}
-	}
-
-	private async promptNotionIntegration(): Promise<void> {
-		if (!hasNotionIntegrationEnabled()) {
-			return;
-		}
-		if (globalState.getNotionAccessToken()) {
-			leetnotionManager.enableNotionIntegration();
-		} else {
-			const choice = await vscode.window.showQuickPick([
-				{
-					label: 'Integrate Notion',
-					description: 'Integrate Notion to sync your LeetCode progress and more.',
-				},
-				{
-					label: 'Maybe later',
-					description: 'You can integrate Notion later from the command palette.',
-				},
-			]);
-			if (choice?.label === 'Integrate Notion') {
-				leetnotionManager.enableNotionIntegration();
-			} else if (choice?.label === 'Maybe later') {
-				const action = await vscode.window.showInformationMessage(
-					'Get the Ultimate Leetcode Tracker Notion template to sync your LeetCode progress seamlessly to notion.',
-					'Get Notion Template',
-				);
-				if (action === 'Get Notion Template') {
-					vscode.env.openExternal(
-						vscode.Uri.parse('https://codewithsathya.gumroad.com/l/leetnotion'),
-					);
-				}
-			}
-		}
-	}
-
-	public async handleUriSignIn(uri: vscode.Uri): Promise<void> {
-		try {
-			const cookie = await vscode.window.withProgress(
-				{ location: vscode.ProgressLocation.Notification },
-				async (progress: vscode.Progress<any>) => {
-					progress.report({ message: 'Fetching user data...' });
-					const queryParams = parseQuery(uri.query);
-					const parsedCookie = queryParams['cookie'];
-					if (!parsedCookie) {
-						promptForOpenOutputChannel(
-							`Failed to get cookie. Please log in again`,
-							DialogType.error,
-						);
-						return;
-					}
-					await this.updateUserStatusWithCookie(parsedCookie);
-					return parsedCookie;
-				},
-			);
-			if (cookie) {
-				await this.promptNotionIntegration();
-			}
-		} catch (error) {
-			await handleError(error, 'log in via URI');
-		}
-	}
-
-	public async handleInputCookieSignIn(): Promise<void> {
-		const cookie: string | undefined = await vscode.window.showInputBox({
-			prompt: 'Enter LeetCode Cookie',
-			password: true,
-			ignoreFocusOut: true,
-			validateInput: (s: string): string | undefined =>
-				s ? undefined : 'Cookie must not be empty',
-		});
-		if (!cookie) {
-			return;
-		}
-		await this.updateUserStatusWithCookie(cookie);
-		await this.promptNotionIntegration();
+		vscode.window.showInformationMessage(`Successfully logged in to leetcode: ${data.username}.`);
+		this.currentUser = data.username;
+		this.userStatus = UserStatus.SignedIn;
+		this._onStatusChanged.fire();
 	}
 
 	public async signIn(): Promise<void> {
-		const picks: Array<{ label: string; detail: string; value: string; description?: string }> = [];
-		picks.push(
-			{
-				label: 'Web Authorization',
-				detail: 'Open browser to authorize login on the website',
-				value: 'WebAuth',
-				description: '[Recommended]',
-			},
-			{
-				label: 'LeetCode Cookie',
-				detail: 'Use LeetCode cookie copied from browser to login',
-				value: 'Cookie',
-			},
-		);
-
-		const choice = await vscode.window.showQuickPick(picks);
-		if (!choice) {
+		if (process.platform !== 'linux' || vscode.env.remoteName) {
+			vscode.window.showWarningMessage(
+				'Leetcode Browser Sync requires local VS Code on Linux and the Zen or Firefox extension.',
+			);
+			return;
+		}
+		if (this.signingIn) {
+			vscode.window.showInformationMessage('Already waiting for Leetcode Browser Sync.');
 			return;
 		}
 
-		if (choice.value === 'WebAuth') {
-			openUrl(this.getAuthLoginUrl());
-			return;
-		}
-
+		this.signingIn = true;
 		try {
+			const cookie = await vscode.window.withProgress(
+				{
+					location: vscode.ProgressLocation.Notification,
+					title: 'Sign in on leetcode.com, then click “同步到 Leetcode” in Leetcode Browser Sync.',
+					cancellable: true,
+				},
+				(_, token) => receiveBrowserCookie(token),
+			);
+			if (!cookie) return;
 			await vscode.window.withProgress(
 				{ location: vscode.ProgressLocation.Notification, title: 'Fetching user data...' },
-				async () => {
-					await this.handleInputCookieSignIn();
-				},
+				() => this.updateUserStatusWithCookie(cookie),
 			);
 		} catch (error) {
-			await handleError(error, 'log in via cookie');
+			await handleError(error, 'sign in with Leetcode Browser Sync');
+		} finally {
+			this.signingIn = false;
 		}
 	}
 
@@ -192,10 +106,6 @@ class LeetCodeManager {
 
 	public getUser(): string | undefined {
 		return this.currentUser;
-	}
-
-	public getAuthLoginUrl(): string {
-		return urls.authLoginUrl;
 	}
 }
 

@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 
 class LeetCodeChannel implements vscode.Disposable {
-	private readonly channel: vscode.OutputChannel = vscode.window.createOutputChannel('Leetnotion');
+	private readonly channel: vscode.OutputChannel = vscode.window.createOutputChannel('Leetcode');
 
 	public appendLine(message: string): void {
 		this.channel.appendLine(message);

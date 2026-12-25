@@ -7,16 +7,14 @@ import {
 	JudgeResult,
 	LeetCodeAdvanced,
 	LeetCodeCLI,
-	SolutionArticle,
 } from '@leetnotion/leetcode-api';
 import axios from 'axios';
-import * as he from 'he';
 import _ from 'lodash';
 import * as vscode from 'vscode';
 import { globalState } from './globalState';
 import { leetCodeChannel } from './leetCodeChannel';
 import { IProblem, ProblemRating, ProblemState } from './shared';
-import { LeetcodeProblem, ProblemRatingMap } from './types';
+import { ProblemRatingMap } from './types';
 import {
 	getProblemRatingMap,
 	getQuestionCompanyTags,
@@ -29,7 +27,7 @@ import { DialogType, promptForOpenOutputChannel } from './utils/uiUtils';
 class LeetcodeClient {
 	public leetcode: LeetCodeAdvanced;
 	private cli: LeetCodeCLI;
-	private _isSignedIn: boolean;
+	private _isSignedIn = false;
 	private favoriteIdHash: string | null = null;
 	private favoriteDebounceTimers: Map<string, NodeJS.Timeout> = new Map();
 
@@ -156,33 +154,12 @@ class LeetcodeClient {
 		}
 	}
 
-	public async getNoOfProblems() {
-		return await this.leetcode.noOfProblems();
-	}
-
 	public async getRecentSubmission() {
 		if (!this._isSignedIn) {
 			leetCodeChannel.appendLine('Leetcode user not signed in');
 			return null;
 		}
 		return await this.leetcode.recentSubmission();
-	}
-
-	public async getLeetcodeProblems(
-		progressCallback: (problems: LeetcodeProblem[]) => void = () => {},
-	): Promise<LeetcodeProblem[]> {
-		try {
-			if (!this._isSignedIn) throw new Error(`not-signed-in-to-leetcode`);
-			const problems = await this.leetcode.getLeetcodeProblems({ callbackFn: progressCallback });
-			const problemTypes = await this.leetcode.getProblemTypes();
-			const typedProblems = problems.map((problem) => ({
-				...problem,
-				type: problemTypes[problem.questionFrontendId],
-			}));
-			return typedProblems;
-		} catch (error) {
-			throw new Error(`Error getting leetcode problems: ${error}`);
-		}
 	}
 
 	public async getLists() {
@@ -303,92 +280,9 @@ class LeetcodeClient {
 		return result;
 	}
 
-	public async getLeetcodeProblemsBySlugs(slugs: string[]): Promise<LeetcodeProblem[]> {
-		if (!this._isSignedIn) throw new Error(`not-signed-in-to-leetcode`);
-		const problemTypes = await this.leetcode.getProblemTypes();
-		const problems: LeetcodeProblem[] = [];
-		for (const slug of slugs) {
-			try {
-				const problem = await this.leetcode.problem(slug);
-				problems.push({
-					...problem,
-					frequency: (problem as any).frequency ?? 0,
-					type: problemTypes[problem.questionFrontendId] ?? 'Algorithm',
-				} as LeetcodeProblem);
-			} catch (error) {
-				leetCodeChannel.appendLine(`Failed to fetch problem ${slug}: ${error}`);
-			}
-		}
-		return problems;
-	}
-
 	public async getProblemDescription(slug: string): Promise<string> {
 		const problem = await this.leetcode.problem(slug);
 		return problem.content || '';
-	}
-
-	public async getCodeTemplate(
-		slug: string,
-		language: string,
-		showDescriptionInComment: boolean,
-	): Promise<string> {
-		const problem = await this.leetcode.problem(slug);
-		const snippet = problem.codeSnippets?.find((s) => s.langSlug === language);
-		const code = snippet ? snippet.code : '';
-		const fid = problem.questionFrontendId;
-		const commentLine =
-			language === 'python' || language === 'python3' || language === 'ruby' || language === 'bash'
-				? '#'
-				: '//';
-
-		const headerLines = [
-			`${commentLine} @lc app=leetcode id=${fid} lang=${language}`,
-			`${commentLine}`,
-			`${commentLine} [${fid}] ${problem.title}`,
-		];
-
-		if (showDescriptionInComment) {
-			const rawContent = problem.content || '';
-			const textContent = he
-				.decode(
-					rawContent
-						.replace(/<\/sup>/g, '')
-						.replace(/<sup>/g, '^')
-						.replace(/<[^>]+>/g, ''),
-				)
-				.replace(/\r\n/g, '\n');
-			headerLines.push(`${commentLine}`);
-			for (const line of textContent.split('\n')) {
-				headerLines.push(`${commentLine} ${line}`);
-			}
-		}
-
-		return [
-			...headerLines,
-			'',
-			`${commentLine} @lc code=start`,
-			code,
-			`${commentLine} @lc code=end`,
-			'',
-		].join('\n');
-	}
-
-	public async getTopVotedSolution(
-		slug: string,
-		language?: string,
-	): Promise<SolutionArticle | null> {
-		leetCodeChannel.appendLine(
-			`[getTopVotedSolution] Request: slug=${slug}, language=${language ?? '(any)'}`,
-		);
-		const result = await this.withSessionRetry(() =>
-			this.cli.getTopVotedSolution(slug, language ? [language] : undefined),
-		);
-		leetCodeChannel.appendLine(
-			result
-				? `[getTopVotedSolution] Response: title="${result.title}", author=${result.author}, votes=${result.hitCount}`
-				: `[getTopVotedSolution] Response: no solution found`,
-		);
-		return result;
 	}
 
 	public async submitCode(

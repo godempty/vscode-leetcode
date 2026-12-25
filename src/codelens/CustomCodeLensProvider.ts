@@ -1,6 +1,7 @@
+import { basename } from 'path';
 import * as vscode from 'vscode';
 import { explorerNodeManager } from '../explorer/explorerNodeManager';
-import { LeetCodeNode } from '../explorer/LeetCodeNode';
+import { genFileName, infoFromFileName, knownSolution } from '../utils/problemUtils';
 import { getEditorShortcuts } from '../utils/settingUtils';
 
 export class CustomCodeLensProvider implements vscode.CodeLensProvider {
@@ -18,20 +19,19 @@ export class CustomCodeLensProvider implements vscode.CodeLensProvider {
 		document: vscode.TextDocument,
 	): vscode.ProviderResult<vscode.CodeLens[]> {
 		const shortcuts: string[] = getEditorShortcuts();
-		if (!shortcuts) {
+		if (!shortcuts.length) {
 			return;
 		}
 
-		const content: string = document.getText();
-		const matchResult: RegExpMatchArray | null = content.match(/@lc app=.* id=(.*) lang=.*/);
-		if (!matchResult) {
-			return undefined;
-		}
-		const nodeId: string | undefined = matchResult[1];
-		let node: LeetCodeNode | undefined;
-		if (nodeId) {
-			node = explorerNodeManager.getNodeById(nodeId);
-		}
+		const filePath = document.uri.fsPath;
+		const source = document.getText();
+		const known = knownSolution(filePath, source);
+		const info = known ?? infoFromFileName(filePath);
+		if (!info) return;
+
+		const node = explorerNodeManager.getNodeById(info.id);
+		// Avoid showing LeetCode actions on unrelated files with a numeric prefix.
+		if (!known && (!node || basename(filePath) !== genFileName(node, info.lang))) return;
 
 		let codeLensLine: number = document.lineCount - 1;
 		for (let i: number = document.lineCount - 1; i >= 0; i--) {
@@ -44,26 +44,6 @@ export class CustomCodeLensProvider implements vscode.CodeLensProvider {
 
 		const range: vscode.Range = new vscode.Range(codeLensLine, 0, codeLensLine, 0);
 		const codeLens: vscode.CodeLens[] = [];
-
-		if (shortcuts.indexOf('submit') >= 0) {
-			codeLens.push(
-				new vscode.CodeLens(range, {
-					title: 'Submit',
-					command: 'leetnotion.submitSolution',
-					arguments: [document.uri],
-				}),
-			);
-		}
-
-		if (shortcuts.indexOf('test') >= 0) {
-			codeLens.push(
-				new vscode.CodeLens(range, {
-					title: 'Test',
-					command: 'leetnotion.testSolution',
-					arguments: [document.uri],
-				}),
-			);
-		}
 
 		if (shortcuts.indexOf('star') >= 0 && node) {
 			codeLens.push(

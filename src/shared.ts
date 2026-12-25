@@ -131,16 +131,11 @@ export enum CompanySortingStrategy {
 	Popularity = 'Popularity',
 }
 
-export const PREMIUM_URL = 'https://leetcode.com/subscribe/?ref=lp_pl&source=vscode';
-
-const protocol = vscode.env.appName.includes('Insiders') ? 'vscode-insiders' : 'vscode';
-
 export const urls = {
 	base: 'https://leetcode.com',
 	graphql: 'https://leetcode.com/graphql',
 	userGraphql: 'https://leetcode.com/graphql',
 	login: 'https://leetcode.com/accounts/login/',
-	authLoginUrl: `https://leetcode.com/authorize-login/${protocol}/?path=leetnotion.vscode-leetnotion`,
 };
 
 export const defaultHeaders = {

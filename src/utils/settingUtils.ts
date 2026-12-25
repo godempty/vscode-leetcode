@@ -27,15 +27,11 @@ export function getWorkspaceFolder(): string {
 }
 
 export function getEditorShortcuts(): string[] {
-	return getWorkspaceConfiguration().get<string[]>('editor.shortcuts', ['submit', 'test']);
+	return getWorkspaceConfiguration().get<string[]>('editor.shortcuts', []);
 }
 
 export function hasStarShortcut(): boolean {
-	const shortcuts: string[] = getWorkspaceConfiguration().get<string[]>('editor.shortcuts', [
-		'submit',
-		'test',
-	]);
-	return shortcuts.indexOf('star') >= 0;
+	return getEditorShortcuts().includes('star');
 }
 
 export function getDescriptionConfiguration(): IDescriptionConfiguration {
@@ -72,18 +68,6 @@ export function getDescriptionConfiguration(): IDescriptionConfiguration {
 	}
 
 	return config;
-}
-
-export function hasNotionIntegrationEnabled(): boolean {
-	return getWorkspaceConfiguration().get<boolean>('enableNotionIntegration', true);
-}
-
-export function shouldAddCodeToSubmissionPage(): boolean {
-	return getWorkspaceConfiguration().get<boolean>('addCodeToSubmissionPage', true);
-}
-
-export function shouldUpdateStatusWhenUploadingSubmissions(): boolean {
-	return getWorkspaceConfiguration().get<boolean>('changeStatusWhenUploadingSubmissions', true);
 }
 
 export function isAIFeaturesEnabled(): boolean {

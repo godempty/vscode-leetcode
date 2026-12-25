@@ -2,25 +2,17 @@ import { globalState } from '@/globalState';
 import { leetCodeChannel } from '@/leetCodeChannel';
 import { JudgeResult } from '@leetnotion/leetcode-api';
 import he from 'he';
-import * as os from 'os';
 import * as vscode from 'vscode';
 import { ViewColumn } from 'vscode';
 import { leetcodeClient } from '../leetCodeClient';
-import { leetnotionManager } from '../leetnotionManager';
 import { isAIAvailable } from '../utils/aiUtils';
-import {
-	DialogType,
-	openKeybindingsEditor,
-	promptForOpenOutputChannel,
-	promptHintMessage,
-} from '../utils/uiUtils';
+import { openKeybindingsEditor, promptHintMessage } from '../utils/uiUtils';
 import { ILeetCodeWebviewOption, LeetCodeWebview } from './LeetCodeWebview';
-import { leetnotionEngine } from './leetnotionEngine';
 import { markdownEngine } from './markdownEngine';
 
 class LeetCodeSubmissionProvider extends LeetCodeWebview {
 	protected readonly viewType: string = 'leetnotion.submission';
-	private result: IResult;
+	private result!: IResult;
 	private submittedCode: string = '';
 	private isAccepted: boolean = false;
 	private isTest: boolean = false;
@@ -59,16 +51,16 @@ class LeetCodeSubmissionProvider extends LeetCodeWebview {
 	}
 
 	protected getWebviewContent(): string {
-		const webview = this.panel.webview;
-		const styles: string = [markdownEngine.getStyles(webview), this.getStyles()].join('\n');
-		const scripts: string = this.getScripts();
+		const webview = this.panel!.webview;
+		const assets = vscode.Uri.joinPath(globalState.getExtensionUri(), 'public');
+		const style = webview.asWebviewUri(vscode.Uri.joinPath(assets, 'styles', 'style.css'));
+		const script = webview.asWebviewUri(vscode.Uri.joinPath(assets, 'scripts', 'script.js'));
 		const title: string = `## ${this.result.messages[0]}`;
 		const messages: string[] = this.result.messages.slice(1).map((m: string) => `* ${m}`);
 		const sections: string[] = Object.keys(this.result)
 			.filter((key: string) => key !== 'messages')
 			.map((key: string) => [`### ${key}`, '```', this.result[key].join('\n'), '```'].join('\n'));
 		const body: string = markdownEngine.render([title, ...messages, ...sections].join('\n'));
-		const leetnotionBody: string = leetnotionEngine.render(webview);
 		const showAnalyzeButton =
 			this.isAccepted && !this.isTest && this.submittedCode && isAIAvailable();
 		const analyzeButton = showAnalyzeButton
@@ -86,14 +78,15 @@ class LeetCodeSubmissionProvider extends LeetCodeWebview {
                 <meta http-equiv="Content-Security-Policy" content="
                     default-src 'none';
                     img-src ${webview.cspSource} https: data:;
-                    script-src ${webview.cspSource} 'unsafe-inline' 'unsafe-eval';
-                    style-src ${webview.cspSource} 'unsafe-inline' https://*.vscode-cdn.net https://cdnjs.cloudflare.com;
-                    font-src ${webview.cspSource} https://*.vscode-cdn.net https://cdnjs.cloudflare.com data:;
+                    script-src ${webview.cspSource} 'unsafe-inline';
+                    style-src ${webview.cspSource} 'unsafe-inline' https://*.vscode-cdn.net;
+                    font-src ${webview.cspSource} https://*.vscode-cdn.net data:;
                 ">
                 <meta charset="UTF-8">
                 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-                ${styles}
-                ${scripts}
+                ${markdownEngine.getStyles(webview)}
+                <link rel="stylesheet" href="${style}">
+                <script defer src="${script}"></script>
                 ${katexScripts}
             </head>
             <body class="vscode-body 'scrollBeyondLastLine' 'wordWrap' 'showEditorSelection'" style="tab-size:4">
@@ -101,7 +94,6 @@ class LeetCodeSubmissionProvider extends LeetCodeWebview {
                 <hr />
                 ${analyzeButton}
                 ${debugButton}
-                ${leetnotionBody}
                 <script>${markdownEngine.getKatexRenderScript()}</script>
             </body>
             </html>
@@ -114,15 +106,6 @@ class LeetCodeSubmissionProvider extends LeetCodeWebview {
 
 	protected async onDidReceiveMessage(message: any): Promise<void> {
 		switch (message.command) {
-			case 'set-properties': {
-				await leetnotionManager.setProperties(message);
-				promptForOpenOutputChannel(`Properties Updated in Notion`, DialogType.completed);
-				break;
-			}
-			case 'show-error': {
-				vscode.window.showErrorMessage(message.message);
-				break;
-			}
 			case 'analyze': {
 				await this.handleAnalyze();
 				break;
@@ -355,50 +338,6 @@ class LeetCodeSubmissionProvider extends LeetCodeWebview {
 		}
 
 		return result;
-	}
-
-	private getScripts() {
-		let scripts: vscode.Uri[] = [];
-		try {
-			const scriptPaths = ['jquery.min.js', 'select2.min.js'];
-			scripts = scriptPaths.map((p: string) => {
-				const onDiskPath = vscode.Uri.joinPath(
-					globalState.getExtensionUri(),
-					'public',
-					'scripts',
-					p,
-				);
-				return this.panel ? this.panel.webview.asWebviewUri(onDiskPath) : onDiskPath;
-			});
-		} catch (error) {
-			leetCodeChannel.appendLine(`[Error] Fail to load built-in markdown style file: ${error}`);
-		}
-		return scripts
-			.map((script: vscode.Uri) => `<script src="${script.toString()}"></script>`)
-			.join(os.EOL);
-	}
-
-	public getStyles(): string {
-		let styles: vscode.Uri[] = [];
-		try {
-			const stylePaths: string[] = ['select2.min.css', 'style.css'];
-			styles = stylePaths.map((p: string) => {
-				const onDiskPath = vscode.Uri.joinPath(
-					globalState.getExtensionUri(),
-					'public',
-					'styles',
-					p,
-				);
-				return this.panel ? this.panel.webview.asWebviewUri(onDiskPath) : onDiskPath;
-			});
-		} catch (error) {
-			leetCodeChannel.appendLine(`[Error] Fail to load built-in markdown style file: ${error}`);
-		}
-		return styles
-			.map(
-				(style: vscode.Uri) => `<link rel="stylesheet" type="text/css" href="${style.toString()}">`,
-			)
-			.join(os.EOL);
 	}
 }
 

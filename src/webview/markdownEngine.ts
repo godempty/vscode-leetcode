@@ -8,8 +8,8 @@ import { leetCodeChannel } from '../leetCodeChannel';
 import { isWindows } from '../utils/osUtils';
 
 class MarkdownEngine implements vscode.Disposable {
-	private engine: MarkdownIt;
-	private config: MarkdownConfiguration;
+	private engine!: MarkdownIt.MarkdownIt;
+	private config!: MarkdownConfiguration;
 	private listener: vscode.Disposable;
 
 	public constructor() {
@@ -41,6 +41,24 @@ class MarkdownEngine implements vscode.Disposable {
 		return this.engine.render(md, env);
 	}
 
+	public renderArticle(content: string): string {
+		// Community articles may have a second layer of JSON string escaping.
+		if (!content.includes('\n') && content.includes('\\n')) {
+			try {
+				content = JSON.parse(`"${content}"`);
+			} catch {
+				content = content.replace(/\\n/g, '\n');
+			}
+		}
+		const markdown = content
+			.replace(/^\[TOC\]\s*/i, '')
+			.replace(/^## Video Solution\s*(?:---\s*)?(?=<lcvideo>)/im, '')
+			.replace(/<!--[^]*?-->|<lcvideo[^>]*>[^]*?<\/lcvideo>|<iframe[^>]*>[^]*?<\/iframe>/gi, '')
+			.replace(/<div>(?:&nbsp;|\s)*<\/div>/gi, '')
+			.replace(/^\s*## Solution Article\s*---\s*/i, '');
+		return this.render(markdown, { host: 'https://leetcode.com' });
+	}
+
 	public getStyles(webview: vscode.Webview): string {
 		return [
 			this.getBuiltinStyles(webview),
@@ -64,9 +82,9 @@ class MarkdownEngine implements vscode.Disposable {
 
 	public getKatexRenderScript(): string {
 		return `
-			document.addEventListener("DOMContentLoaded", function () {
+			function renderMath(root) {
 				if (window.renderMathInElement) {
-					renderMathInElement(document.body, {
+					renderMathInElement(root, {
 						delimiters: [
 							{ left: "$$$$$$", right: "$$$$$$", display: true },
 							{ left: "$$$", right: "$$$", display: false },
@@ -77,7 +95,8 @@ class MarkdownEngine implements vscode.Disposable {
 						throwOnError: false,
 					});
 				}
-			});
+			}
+			document.addEventListener("DOMContentLoaded", () => renderMath(document.body));
 		`;
 	}
 
@@ -125,8 +144,8 @@ class MarkdownEngine implements vscode.Disposable {
 		].join(os.EOL);
 	}
 
-	private initEngine(): MarkdownIt {
-		const md: MarkdownIt = new MarkdownIt({
+	private initEngine(): MarkdownIt.MarkdownIt {
+		const md = new MarkdownIt({
 			linkify: true,
 			typographer: true,
 			highlight: (code: string, lang?: string): string => {
@@ -158,16 +177,16 @@ class MarkdownEngine implements vscode.Disposable {
 		return md;
 	}
 
-	private addCodeBlockHighlight(md: MarkdownIt): void {
-		const codeBlock: MarkdownIt.TokenRender = md.renderer.rules['code_block'];
+	private addCodeBlockHighlight(md: MarkdownIt.MarkdownIt): void {
+		const codeBlock = md.renderer.rules.code_block;
 		// tslint:disable-next-line:typedef
 		md.renderer.rules['code_block'] = (tokens, idx, options, env, self) => {
 			// if any token uses lang-specified code fence, then do not highlight code block
-			if (tokens.some((token: any) => token.type === 'fence')) {
+			if (tokens.some((token) => token.type === 'fence')) {
 				return codeBlock(tokens, idx, options, env, self);
 			}
 			// otherwise, highlight with default lang in env object.
-			const highlighted: string = options.highlight(tokens[idx].content, env.lang);
+			const highlighted = options.highlight?.(tokens[idx].content, String(env?.lang ?? ''), '');
 			return [
 				`<pre><code ${self.renderAttrs(tokens[idx])} >`,
 				highlighted || md.utils.escapeHtml(tokens[idx].content),
@@ -176,21 +195,19 @@ class MarkdownEngine implements vscode.Disposable {
 		};
 	}
 
-	private addImageUrlCompletion(md: MarkdownIt): void {
-		const image: MarkdownIt.TokenRender = md.renderer.rules['image'];
+	private addImageUrlCompletion(md: MarkdownIt.MarkdownIt): void {
+		const image = md.renderer.rules.image;
 		// tslint:disable-next-line:typedef
 		md.renderer.rules['image'] = (tokens, idx, options, env, self) => {
-			const imageSrc: string[] | undefined = tokens[idx].attrs.find(
-				(value: string[]) => value[0] === 'src',
-			);
-			if (env.host && imageSrc && imageSrc[1].startsWith('/')) {
-				imageSrc[1] = `${env.host}${imageSrc[1]}`;
+			const src = tokens[idx].attrGet('src');
+			if (env?.host && typeof src === 'string' && src.startsWith('/')) {
+				tokens[idx].attrSet('src', `${env.host}${src}`);
 			}
 			return image(tokens, idx, options, env, self);
 		};
 	}
 
-	private addLinkValidator(md: MarkdownIt): void {
+	private addLinkValidator(md: MarkdownIt.MarkdownIt): void {
 		const validateLink: (link: string) => boolean = md.validateLink;
 		md.validateLink = (link: string): boolean => {
 			// support file:// protocal link

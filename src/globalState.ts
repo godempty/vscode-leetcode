@@ -1,16 +1,8 @@
 import * as fs from 'fs/promises';
 import * as path from 'path';
 import * as vscode from 'vscode';
-import { IS_PROBLEMS_RETRIEVED, LEETCODE_PROBLEMS, UPDATED_PAGES } from './constants';
 import { IProblem } from './shared';
-import {
-	Lists,
-	Mapping,
-	PendingSessionDetails,
-	ProblemRatingMap,
-	QuestionsOfList,
-	TopicTags,
-} from './types';
+import { Lists, Mapping, ProblemRatingMap, QuestionsOfList, TopicTags } from './types';
 
 export const CookieKey = 'leetcode-cookie';
 export const UserStatusKey = 'leetcode-user-status';
@@ -18,14 +10,7 @@ export const TopicTagsKey = 'leetcode-topic-tags';
 export const DailyProblemKey = 'leetcode-daily-problem';
 export const DailyProblemFetchDateKey = 'leetcode-daily-problem-fetch-date';
 export const DailyProblemUserStatusKey = 'leetcode-daily-problem-user-status';
-export const NotionAccessTokenKey = 'notion-access-token';
-export const QuestionsDatabaseIdKey = 'notion-questions-database-id';
-export const SubmissionsDatabaseIdKey = 'notion-submissions-database-id';
-export const QuestionNumberPageIdMappingKey = 'leetnotion-question-number-page-id-mapping';
 export const TitleSlugQuestionNumberMappingKey = 'leetnotion-title-slug-question-number-mapping';
-export const NotionIntegrationStatusKey = 'notion-integration-status';
-export const UserQuestionTagsKey = 'notion-user-question-tags';
-export const PendingSessionKey = 'leetnotion-template-update-pending-session';
 export const LeetcodeListsKey = 'leetcode-lists';
 export const QuestionsOfListKey = 'leetcode-questions-of-list';
 export const ProblemRatingMapKey = 'leetcode-problem-rating-map';
@@ -35,7 +20,6 @@ export const SessionsMetadataKey = 'leetnotion-sessions-metadata';
 
 const DISK_STORAGE_KEYS = new Set([
 	TopicTagsKey,
-	QuestionNumberPageIdMappingKey,
 	TitleSlugQuestionNumberMappingKey,
 	QuestionsOfListKey,
 	ProblemRatingMapKey,
@@ -52,27 +36,18 @@ export type UserDataType = {
 	isVerified?: boolean;
 };
 
-export type NotionIntegrationStatus = 'done' | 'pending';
-
 class GlobalState {
-	private context: vscode.ExtensionContext;
-	private _state: vscode.Memento;
-	private _secrets: vscode.SecretStorage;
-	private _cacheDirPath: string;
+	private context!: vscode.ExtensionContext;
+	private _state!: vscode.Memento;
+	private _secrets!: vscode.SecretStorage;
+	private _cacheDirPath!: string;
 
 	private _cookie?: string;
 	private _userStatus?: UserDataType;
 
 	private _topicTags?: TopicTags;
 	private _dailyProblemId?: string;
-	private _notionAccessToken?: string;
-	private _questionsDatabaseId?: string;
-	private _submissionsDatabaseId?: string;
-	private _questionNumberPageIdMapping?: Mapping;
 	private _titleSlugQuestionNumberMapping?: Mapping;
-	private _notionIntegrationStatus?: NotionIntegrationStatus;
-	private _userQuestionTags?: string[];
-	private _pendingSession?: PendingSessionDetails;
 	private _lists?: Lists;
 	private _questionsOfList?: Record<string, QuestionsOfList>;
 	private _problemRatingMap?: ProblemRatingMap;
@@ -117,21 +92,12 @@ class GlobalState {
 			await this._secrets.store(CookieKey, plaintextCookie);
 			await this._state.update(CookieKey, undefined);
 		}
-		const plaintextToken = this._state.get<string>(NotionAccessTokenKey);
-		if (plaintextToken) {
-			await this._secrets.store(NotionAccessTokenKey, plaintextToken);
-			await this._state.update(NotionAccessTokenKey, undefined);
-		}
 
 		// Load secrets into in-memory cache for synchronous access
 		this._cookie = await this._secrets.get(CookieKey);
-		this._notionAccessToken = await this._secrets.get(NotionAccessTokenKey);
 
 		// Load disk-cached data into memory for synchronous access
 		this._topicTags = await this._readFromDisk<TopicTags>(TopicTagsKey);
-		this._questionNumberPageIdMapping = await this._readFromDisk<Mapping>(
-			QuestionNumberPageIdMappingKey,
-		);
 		this._titleSlugQuestionNumberMapping = await this._readFromDisk<Mapping>(
 			TitleSlugQuestionNumberMappingKey,
 		);
@@ -145,19 +111,6 @@ class GlobalState {
 			if (data !== undefined) {
 				await this._writeToDisk(key, data);
 				await this._state.update(key, undefined);
-			}
-		}
-
-		// Migrate pending session's large keys from globalState to disk
-		const pendingSession = this._state.get<PendingSessionDetails>(PendingSessionKey);
-		if (pendingSession) {
-			for (const key of [UPDATED_PAGES, LEETCODE_PROBLEMS]) {
-				const sessionKey = `${pendingSession.id}.${key}`;
-				const data = this._state.get(sessionKey);
-				if (data !== undefined) {
-					await this._writeToDisk(sessionKey, data);
-					await this._state.update(sessionKey, undefined);
-				}
 			}
 		}
 	}
@@ -229,42 +182,6 @@ class GlobalState {
 		await this._state.update(DailyProblemUserStatusKey, undefined);
 	}
 
-	public async setNotionAccessToken(accessToken: string): Promise<void> {
-		this._notionAccessToken = accessToken;
-		await this._secrets.store(NotionAccessTokenKey, accessToken);
-	}
-
-	public getNotionAccessToken(): string | undefined {
-		return this._notionAccessToken;
-	}
-
-	public setQuestionsDatabaseId(id: string): any {
-		this._questionsDatabaseId = id;
-		return this._state.update(QuestionsDatabaseIdKey, id);
-	}
-
-	public getQuestionsDatabaseId(): string | undefined {
-		return this._questionsDatabaseId ?? this._state.get(QuestionsDatabaseIdKey);
-	}
-
-	public setSubmissionsDatabaseId(id: string): any {
-		this._submissionsDatabaseId = id;
-		return this._state.update(SubmissionsDatabaseIdKey, id);
-	}
-
-	public getSubmissionsDatabaseId(): string | undefined {
-		return this._submissionsDatabaseId ?? this._state.get(SubmissionsDatabaseIdKey);
-	}
-
-	public async setQuestionNumberPageIdMapping(mapping: Mapping): Promise<void> {
-		this._questionNumberPageIdMapping = mapping;
-		await this._writeToDisk(QuestionNumberPageIdMappingKey, mapping);
-	}
-
-	public getQuestionNumberPageIdMapping(): Mapping | undefined {
-		return this._questionNumberPageIdMapping;
-	}
-
 	public async setTitleSlugQuestionNumberMapping(mapping: Mapping): Promise<void> {
 		this._titleSlugQuestionNumberMapping = mapping;
 		await this._writeToDisk(TitleSlugQuestionNumberMappingKey, mapping);
@@ -274,35 +191,8 @@ class GlobalState {
 		return this._titleSlugQuestionNumberMapping;
 	}
 
-	public setNotionIntegrationStatus(status: NotionIntegrationStatus): any {
-		this._notionIntegrationStatus = status;
-		return this._state.update(NotionIntegrationStatusKey, status);
-	}
-
-	public getNotionIntegrationStatus(): NotionIntegrationStatus | undefined {
-		return this._notionIntegrationStatus ?? this._state.get(NotionIntegrationStatusKey);
-	}
-
 	public getExtensionUri(): vscode.Uri {
 		return this.context.extensionUri;
-	}
-
-	public setUserQuestionTags(tags: string[]): any {
-		this._userQuestionTags = tags;
-		return this._state.update(UserQuestionTagsKey, tags);
-	}
-
-	public getUserQuestionTags(): string[] | undefined {
-		return this._userQuestionTags ?? this._state.get(UserQuestionTagsKey);
-	}
-
-	public setPendingSession(pendingSession: PendingSessionDetails | undefined): any {
-		this._pendingSession = pendingSession;
-		return this._state.update(PendingSessionKey, pendingSession);
-	}
-
-	public getPendingSession(): PendingSessionDetails | undefined {
-		return this._pendingSession ?? this._state.get(PendingSessionKey);
 	}
 
 	public setLists(lists: Lists | undefined): any {
@@ -392,14 +282,7 @@ class GlobalState {
 		this._userStatus = undefined;
 		this._topicTags = undefined;
 		this._dailyProblemId = undefined;
-		this._notionAccessToken = undefined;
-		this._questionsDatabaseId = undefined;
-		this._submissionsDatabaseId = undefined;
-		this._questionNumberPageIdMapping = undefined;
 		this._titleSlugQuestionNumberMapping = undefined;
-		this._notionIntegrationStatus = undefined;
-		this._userQuestionTags = undefined;
-		this._pendingSession = undefined;
 		this._lists = undefined;
 		this._questionsOfList = undefined;
 		this._problemRatingMap = undefined;
@@ -407,25 +290,12 @@ class GlobalState {
 
 		// Clear secrets
 		await this._secrets.delete(CookieKey);
-		await this._secrets.delete(NotionAccessTokenKey);
 
 		// Clear all global state keys
 		this._state.update(UserStatusKey, undefined);
 		this._state.update(DailyProblemKey, undefined);
 		this._state.update(DailyProblemFetchDateKey, undefined);
 		this._state.update(DailyProblemUserStatusKey, undefined);
-		this._state.update(QuestionsDatabaseIdKey, undefined);
-		this._state.update(SubmissionsDatabaseIdKey, undefined);
-		this._state.update(NotionIntegrationStatusKey, undefined);
-		this._state.update(UserQuestionTagsKey, undefined);
-		// Clean up dynamic session keys if a pending session exists
-		const pendingSession = this.getPendingSession();
-		if (pendingSession) {
-			this._state.update(`${pendingSession.id}.${IS_PROBLEMS_RETRIEVED}`, undefined);
-			await this._writeToDisk(`${pendingSession.id}.${UPDATED_PAGES}`, undefined);
-			await this._writeToDisk(`${pendingSession.id}.${LEETCODE_PROBLEMS}`, undefined);
-		}
-		this._state.update(PendingSessionKey, undefined);
 		this._state.update(LeetcodeListsKey, undefined);
 		this._state.update(ListsSyncTimestampKey, undefined);
 		this._state.update('leetcode-favorite-overrides', undefined);
@@ -447,7 +317,7 @@ class GlobalState {
 	}
 
 	public async deleteLeetCodeCache(): Promise<void> {
-		// Clear leetcode-specific cached data, preserving auth and Notion state
+		// Clear leetcode-specific cached data, preserving authentication
 		this._lists = undefined;
 		this._questionsOfList = undefined;
 		this._problemRatingMap = undefined;

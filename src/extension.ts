@@ -6,6 +6,7 @@ import * as plugin from './commands/plugin';
 import * as session from './commands/session';
 import { withAuth } from './commands/shared';
 import * as show from './commands/show';
+import { cleanSolution } from './commands/solution';
 import * as star from './commands/star';
 import * as submit from './commands/submit';
 import * as test from './commands/test';
@@ -18,8 +19,6 @@ import { leetCodeChannel } from './leetCodeChannel';
 import { globalState } from './globalState';
 import { leetcodeClient } from './leetCodeClient';
 import { leetCodeManager } from './leetCodeManager';
-import { leetnotionManager } from './leetnotionManager';
-import { templateUpdater } from './modules/leetnotion/template-updater';
 import { sessionManager } from './sessionManager';
 import { UserStatus } from './shared';
 import { leetCodeStatusBarController } from './statusbar/leetCodeStatusBarController';
@@ -32,9 +31,7 @@ import {
 } from './utils/dataUtils';
 import { handleBackgroundError, handleError } from './utils/errorUtils';
 import { clearIntervals, repeatAction } from './utils/toolUtils';
-import TrackData from './utils/trackingUtils';
 import { leetCodePreviewProvider } from './webview/leetCodePreviewProvider';
-import { leetCodeSolutionProvider } from './webview/leetCodeSolutionProvider';
 import { leetCodeSubmissionProvider } from './webview/leetCodeSubmissionProvider';
 import { markdownEngine } from './webview/markdownEngine';
 
@@ -63,7 +60,6 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 		leetCodeTreeDataProvider.initialize(context);
 		await globalState.initialize(context);
 		leetcodeClient.initialize();
-		leetnotionManager.initialize();
 
 		const status = leetCodeManager.getStatus();
 		if (status === UserStatus.SignedIn) {
@@ -79,10 +75,6 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 			}
 		});
 
-		explorerNodeManager.setOnLiveProblemsFetched((problems) => {
-			leetnotionManager.syncMissingProblemsToNotion(problems);
-		});
-
 		sessionManager.onDidChangeSession(() => {
 			leetCodeStatusBarController.updateStatusBar(
 				leetCodeManager.getStatus(),
@@ -92,18 +84,6 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 		});
 
 		leetcodeClient.setTitleSlugQuestionNumberMapping();
-		if (globalState.getNotionIntegrationStatus() === 'pending') {
-			leetnotionManager
-				.updateNotionInfo()
-				.then(async () => {
-					await globalState.setNotionIntegrationStatus('done');
-					vscode.window.showInformationMessage('Notion integration completed 🎉');
-				})
-				.catch((error) => {
-					handleBackgroundError(error, 'complete pending Notion integration');
-				});
-		}
-
 		leetcodeTreeView = vscode.window.createTreeView('leetnotionExplorer', {
 			treeDataProvider: leetCodeTreeDataProvider,
 			showCollapseAll: true,
@@ -114,7 +94,6 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 			leetCodeChannel,
 			leetCodePreviewProvider,
 			leetCodeSubmissionProvider,
-			leetCodeSolutionProvider,
 
 			markdownEngine,
 			codeLensController,
@@ -169,7 +148,15 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 			),
 			vscode.commands.registerCommand(
 				'leetnotion.showSolution',
-				withAuth((input: LeetCodeNode | vscode.Uri) => show.showSolution(input)),
+				withAuth((input?: LeetCodeNode | vscode.Uri) =>
+					show.previewProblem(input, false, undefined, 'solutions'),
+				),
+			),
+			vscode.commands.registerCommand(
+				'leetnotion.showSubmissions',
+				withAuth((input?: LeetCodeNode | vscode.Uri) =>
+					show.previewProblem(input, false, undefined, 'submissions'),
+				),
 			),
 			vscode.commands.registerCommand(
 				'leetnotion.refreshExplorer',
@@ -196,32 +183,9 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 					}
 				}),
 			),
-			vscode.commands.registerCommand(
-				'leetnotion.testSolution',
-				withAuth((uri?: vscode.Uri) => {
-					TrackData.report({
-						event_key: `vscode_runCode`,
-						type: 'click',
-						extra: JSON.stringify({
-							path: uri?.path,
-						}),
-					});
-					return test.testSolution(uri);
-				}),
-			),
-			vscode.commands.registerCommand(
-				'leetnotion.submitSolution',
-				withAuth((uri?: vscode.Uri) => {
-					TrackData.report({
-						event_key: `vscode_submit`,
-						type: 'click',
-						extra: JSON.stringify({
-							path: uri?.path,
-						}),
-					});
-					return submit.submitSolution(uri);
-				}),
-			),
+			vscode.commands.registerTextEditorCommand('leetnotion.cleanSolution', cleanSolution),
+			vscode.commands.registerCommand('leetnotion.testSolution', withAuth(test.testSolution)),
+			vscode.commands.registerCommand('leetnotion.submitSolution', withAuth(submit.submitSolution)),
 			vscode.commands.registerCommand('leetnotion.switchDefaultLanguage', () =>
 				switchDefaultLanguage(),
 			),
@@ -236,25 +200,14 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 			vscode.commands.registerCommand('leetnotion.problems.sort', () =>
 				plugin.switchSortingStrategy(),
 			),
-			vscode.commands.registerCommand('leetnotion.clearAllData', () =>
-				leetnotionManager.clearAllData(),
-			),
-			vscode.commands.registerCommand(
-				'leetnotion.updateTemplateInfo',
-				withAuth(() => leetnotionManager.updateNotionInfo()),
-			),
-			vscode.commands.registerCommand(
-				'leetnotion.integrateNotion',
-				withAuth(() => leetnotionManager.enableNotionIntegration()),
-			),
-			vscode.commands.registerCommand(
-				'leetnotion.updateTemplate',
-				withAuth(() => templateUpdater.updateTemplate()),
-			),
-			vscode.commands.registerCommand(
-				'leetnotion.addSubmissions',
-				withAuth(() => leetnotionManager.uploadSubmissions()),
-			),
+			vscode.commands.registerCommand('leetnotion.clearAllData', async () => {
+				try {
+					await leetCodeManager.signOut();
+					await globalState.clearAllExtensionData();
+				} catch (error) {
+					handleBackgroundError(error, 'clear all data');
+				}
+			}),
 			vscode.commands.registerCommand('leetnotion.createSession', () => session.createSession()),
 			vscode.commands.registerCommand('leetnotion.switchSession', () => session.switchSession()),
 			vscode.commands.registerCommand('leetnotion.deleteSession', () => session.deleteSession()),
@@ -266,7 +219,6 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 		);
 
 		await leetCodeManager.getLoginStatus();
-		vscode.window.registerUriHandler({ handleUri: leetCodeManager.handleUriSignIn });
 	} catch (error) {
 		await handleError(error, 'initialize extension');
 	}
@@ -285,7 +237,6 @@ function startRecurringTasks() {
 						leetcodeClient.checkIn(),
 						leetcodeClient.collectEasterEgg(),
 						leetcodeClient.setDailyProblem(),
-						leetnotionManager.syncUserQuestionTags(),
 					]);
 					leetCodeTreeDataProvider.refresh();
 				} catch (error) {

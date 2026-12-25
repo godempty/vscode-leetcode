@@ -1,18 +1,19 @@
 import {
-	commands,
 	ConfigurationChangeEvent,
 	Disposable,
+	Uri,
 	ViewColumn,
 	WebviewPanel,
 	window,
 	workspace,
 } from 'vscode';
+import { globalState } from '../globalState';
 import { openSettingsEditor, promptHintMessage } from '../utils/uiUtils';
-import { leetnotionEngine } from './leetnotionEngine';
 import { markdownEngine } from './markdownEngine';
 
 export abstract class LeetCodeWebview implements Disposable {
 	protected readonly viewType: string = 'leetnotion.webview';
+	protected readonly enableCommandUris: boolean = true;
 	protected panel: WebviewPanel | undefined;
 	private listeners: Disposable[] = [];
 
@@ -35,12 +36,12 @@ export abstract class LeetCodeWebview implements Disposable {
 				{ viewColumn, preserveFocus },
 				{
 					enableScripts: true,
-					enableCommandUris: true,
+					enableCommandUris: this.enableCommandUris,
 					enableFindWidget: true,
 					retainContextWhenHidden: true,
 					localResourceRoots: [
 						...markdownEngine.localResourceRoots,
-						...leetnotionEngine.localResourceRoots,
+						Uri.joinPath(globalState.getExtensionUri(), 'public'),
 					],
 				},
 			);
@@ -49,14 +50,7 @@ export abstract class LeetCodeWebview implements Disposable {
 			workspace.onDidChangeConfiguration(this.onDidChangeConfiguration, this, this.listeners);
 		} else {
 			this.panel.title = title;
-			if (viewColumn === ViewColumn.Two) {
-				// Make sure second group exists. See vscode#71608 issue
-				commands.executeCommand('workbench.action.focusSecondEditorGroup').then(() => {
-					this.panel!.reveal(viewColumn, preserveFocus);
-				});
-			} else {
-				this.panel.reveal(viewColumn, preserveFocus);
-			}
+			this.panel.reveal(viewColumn, preserveFocus);
 		}
 		this.panel.webview.html = this.getWebviewContent();
 		this.showMarkdownConfigHint();

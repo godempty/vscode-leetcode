@@ -1,210 +1,87 @@
-# LeetNotion
-
-> Solve LeetCode problems in VsCode and keep your submissions in sync with your Ultimate LeetCode Tracker template in notion
-
 <p align="center">
-  <img src="https://raw.githubusercontent.com/leetnotion/vscode-leetnotion/master/resources/LeetNotion.png" alt="" height="128px">
-</p>
-<p align="center">
-  <a href="https://marketplace.visualstudio.com/items?itemName=leetnotion.vscode-leetnotion">
-    <img src="https://img.shields.io/visual-studio-marketplace/d/leetnotion.vscode-leetnotion.svg?style=flat-square" alt="">
-  </a>
-  <a href="https://github.com/leetnotion/vscode-leetnotion/blob/master/LICENSE">
-    <img src="https://img.shields.io/github/license/leetnotion/vscode-leetnotion.svg?style=flat-square" alt="">
-  </a>
-  <a href="https://www.buymeacoffee.com/codewithsathya" target="_blank">		<img src="https://cdn.buymeacoffee.com/buttons/default-orange.png" alt="Buy Me A Coffee" height="20" width="90">
-  </a>
+  <img src="resources/LeetCode.png" alt="Leetcode icon" width="78">
 </p>
 
-## Ultimate Leetcode Tracker Notion Template
-
-For notion integration you need Ultimate LeetCode Tracker template which you can get from [here](https://codewithsathya.gumroad.com/l/leetnotion). Feel free to duplicate it into your own Notion workspace!
-
-## Demo
-
-![demo](https://raw.githubusercontent.com/leetnotion/vscode-leetnotion/master/docs/gif/demo.gif)
-
-![Ultimate Leetcode Tracker](./docs/imgs/notion-template-preview.png)
-
-## Features
-
-In addition to all the features of the original [LeetCode extension](https://github.com/LeetCode-OpenSource/vscode-leetcode), LeetNotion offers:
-
-### 🌟 Daily Problem
-
-Displays the LeetCode Problem of the Day directly in the VS Code sidebar, keeping you engaged with daily practice.
-
----
-
-![daily-problem](./docs/imgs/daily-problem.png)
-
-### 📑 Sheets
-
-Access popular problem sets, such as NeetCode sheets, LeetCode study sheets, and grokking coding interview pattern directly in vscode, for a more targeted learning experience.
-
-![all-sheets](./docs/imgs/all-sheets.png)
-![sheets-opened](./docs/imgs/sheets-opened.png)
-
----
-
-### 🏆 Contests
-
-View all past contests and their leetcode problems
-
-![all-past-contests](./docs/imgs/all-past-contests.png)
-
-### 🎯 Auto Check-In
-
-Automatically collects one LeetCode coin every day by checking in, so you won’t miss out on daily rewards.
-
----
-
-### 🥚 Auto Collect Easter Egg
-
-If available, automatically collects 10 LeetCode coins by collecting the leetcode easter egg.
-
----
-
-### 🔄 Notion Sync on Submission
-
-When you successfully submit a solution, LeetNotion updates your Notion template with the problem’s status, submission code.
-
----
-
-### 📥 Existing Submissions Sync
-
-You can import and sync all past submissions to your Notion template, allowing you to track your progress comprehensively.
-
----
-
-### 📝 Custom Notion Properties
-
-After each submission, it allows you to set additional properties in Notion, such as adding personal notes, marking the solution as optimal, adding custom tags, and setting a review date to revisit the problem later.
-
-![submission-properties](./docs/imgs/submission-properties.png)
-
----
-
-### 📌 Full Template Update
-
-You can automatically add new problems and update information on all problems in your Notion template with a single command, keeping your tracker organized and up-to-date.
-
----
-
-Below are the features of original [leetcode vscode extension](https://github.com/LeetCode-OpenSource/vscode-leetcode)
-
-### Sign In/Out
+<h1 align="center">Leetcode</h1>
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/LeetCode-OpenSource/vscode-leetcode/master/docs/imgs/sign_in.png" alt="Sign in" />
+  Solve LeetCode problems, run test cases and review submissions in VS Code.
 </p>
-
-- Simply click `Sign in to LeetCode` in the `LeetCode Explorer` will let you **sign in** with your LeetCode account.
-
-- You can also use the following command to sign in/out:
-  - **Leetnotion: Sign in**
-  - **Leetnotion: Sign out**
-
----
-
-### Switch Endpoint
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/LeetCode-OpenSource/vscode-leetcode/master/docs/imgs/endpoint.png" alt="Switch Endpoint" />
+  English | <a href="README.zh-TW.md">繁體中文</a>
 </p>
 
-- By clicking the button ![btn_endpoint](https://raw.githubusercontent.com/LeetCode-OpenSource/vscode-leetcode/master/docs/imgs/btn_endpoint.png) at the **explorer's navigation bar**, you can switch between different endpoints.
+![C++ editor next to the problem and three example runs](docs/imgs/workspace.png)
 
-- The supported endpoints are:
-  - **leetcode.com**
-  - **leetcode.cn**
+## Solve a problem
 
-  > Note: The accounts of different endpoints are **not** shared. Please make sure you are using the right endpoint. The extension will use `leetcode.com` by default.
+1. Use **Leetcode: Search Problem** or choose a problem in the sidebar and press **Code Now**.
+2. Edit a case by parameter, switch to **Source** for raw input or **Import** a text file. Select **Run** or press `Ctrl+Enter` in the test panel. For a failing case, compare **Output** with **Expected**.
+3. Select **Submit** to send the solution to LeetCode. **Submissions** shows your attempts, runtime, memory and submitted code. Open **Editorial** for the written explanation or filter **Solutions** by language. Your LeetCode account determines which articles you can read.
 
----
+<details>
+<summary>View an example submission with sample judge data</summary>
 
-### Pick a Problem
+![Submission details with runtime, memory and code](docs/imgs/submission.png)
 
-<p align="center">
-  <img src="https://raw.githubusercontent.com/LeetCode-OpenSource/vscode-leetcode/master/docs/imgs/pick_problem.png" alt="Pick a Problem" />
-</p>
+</details>
 
-- Directly click on the problem or right click the problem in the `LeetCode Explorer` and select `Preview Problem` to see the problem description.
-- Select `Show Problem` to directly open the file with the problem description.
+### Clean source files
 
-  > Note：You can specify the path of the workspace folder to store the problem files by updating the setting `leetnotion.workspaceFolder`. The default value is：**$HOME/.leetcode/**.
+New C++ files include `#include <bits/stdc++.h>` and `using namespace std;`. The extension recognizes names such as `1.two-sum.cpp` without `@lc` comments. To clean an older file, run **Leetcode: Remove LeetCode Markers from Current File**. You can undo the edit.
 
-  > You can specify whether including the problem description in comments or not by updating the setting `leetnotion.showCommentDescription`.
+## Quick Start
 
-  > You can switch the default language by triggering the command: `LeetCode: Switch Default Language`.
+- VS Code 1.93 or later, running locally on a Linux desktop
+- Zen or Firefox
+- Python 3
+- Git, Node.js and pnpm for the build
 
----
+1. Build and install the extension, then set up browser sync.
 
-### Editor Shortcuts
+   ```bash
+   git clone https://github.com/shironek0o/vscode-leetcode.git
+   cd vscode-leetcode
+   pnpm install --frozen-lockfile
+   pnpm run build
+   code --install-extension ./vscode-leetcode-$(node -p "require('./package.json').version").vsix --force
+   python3 scripts/install-browser-sync.py --install
+   ```
 
-<p align="center">
-  <img src="https://raw.githubusercontent.com/LeetCode-OpenSource/vscode-leetcode/master/docs/imgs/shortcuts.png" alt="Editor Shortcuts" />
-</p>
+   Keep the cloned folder in place, because browser sync uses files inside it.
 
-- The extension supports 5 editor shortcuts (aka Code Lens):
-  - `Submit`: Submit your answer to LeetCode.
-  - `Test`: Test your answer with customized test cases.
-  - `Star/Unstar`: Star or unstar the current problem.
-  - `Solution`: Show the top voted solution for the current problem.
-  - `Description`: Show the problem description page.
+2. Open `about:debugging#/runtime/this-firefox` in Zen or Firefox, choose **Load Temporary Add-on** and select `browser-sync/manifest.json` from the clone. The browser removes temporary add-ons when it closes, so repeat this step after each restart.
+3. Run `Leetcode: Sign In` from the VS Code Command Palette.
+4. Switch to a leetcode.com tab where you are logged in and click the Browser Sync button **同步到 Leetcode**.
+5. Run `Leetcode: Search Problem`, pick a problem and choose a language to start coding.
 
-  > Note: You can customize the shortcuts using the setting: `leetnotion.editor.shortcuts`. By default, only `Submit` and `Test` shortcuts are enabled.
-
----
-
-### Search problems by Keywords
-
-<p align="center">
-  <img src="https://raw.githubusercontent.com/LeetCode-OpenSource/vscode-leetcode/master/docs/imgs/search.png" alt="Search problems by Keywords" />
-</p>
-
-- By clicking the button ![btn_search](https://raw.githubusercontent.com/LeetCode-OpenSource/vscode-leetcode/master/docs/imgs/btn_search.png) at the **explorer's navigation bar**, you can search the problems by keywords.
-
----
+Browser Sync stores your LeetCode session in VS Code SecretStorage. If you move the clone, run the Python install command again.
 
 ## Settings
 
-| Setting Name                                      | Description                                                                                                                                                                                                                                                   | Default Value      |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
-| `leetnotion.hideSolved`                           | Specify to hide the solved problems or not                                                                                                                                                                                                                    | `false`            |
-| `leetnotion.defaultLanguage`                      | Specify the default language used to solve the problem. Supported languages are: `bash`, `c`, `cpp`, `csharp`, `golang`, `java`, `javascript`, `kotlin`, `mysql`, `php`, `python`,`python3`,`ruby`,`rust`, `scala`, `swift`, `typescript`                     | `N/A`              |
-| `leetnotion.useWsl`                               | Specify whether to use WSL or not                                                                                                                                                                                                                             | `false`            |
-| `leetnotion.endpoint`                             | Specify the active endpoint. Supported endpoints are: `leetcode`, `leetcode-cn`                                                                                                                                                                               | `leetcode`         |
-| `leetnotion.workspaceFolder`                      | Specify the path of the workspace folder to store the problem files.                                                                                                                                                                                          | `""`               |
-| `leetnotion.filePath`                             | Specify the relative path under the workspace and the file name to save the problem files. More details can be found [here](https://github.com/LeetCode-OpenSource/vscode-leetcode/wiki/Customize-the-Relative-Folder-and-the-File-Name-of-the-Problem-File). |                    |
-| `leetnotion.enableStatusBar`                      | Specify whether the LeetCode status bar will be shown or not.                                                                                                                                                                                                 | `true`             |
-| `leetnotion.editor.shortcuts`                     | Specify the customized shortcuts in editors. Supported values are: `submit`, `test`, `star`, `solution` and `description`.                                                                                                                                    | `["submit, test"]` |
-| `leetnotion.enableSideMode`                       | Specify whether `preview`, `solution` and `submission` tab should be grouped into the second editor column when solving a problem.                                                                                                                            | `true`             |
-| `leetnotion.nodePath`                             | Specify the `Node.js` executable path. for example, C:\Program Files\nodejs\node.exe                                                                                                                                                                          | `node`             |
-| `leetnotion.showCommentDescription`               | Specify whether to include the problem description in the comments                                                                                                                                                                                            | `false`            |
-| `leetnotion.useEndpointTranslation`               | Use endpoint's translation (if available)                                                                                                                                                                                                                     | `true`             |
-| `leetnotion.colorizeProblems`                     | Add difficulty badge and colorize problems files in explorer tree                                                                                                                                                                                             | `true`             |
-| `leetnotion.problems.sortStrategy`                | Specify sorting strategy for problems list                                                                                                                                                                                                                    | `None`             |
-| `leetnotion.allowReportData`                      | Allow LeetCode to report anonymous usage data to improve the product. list                                                                                                                                                                                    | `false`            |
-| `leetnotion.enableNotionIntegration`              | Enable notion integration to sync with your notion template.                                                                                                                                                                                                  | `true`             |
-| `leetnotion.addCodeToSubmissionPage`              | Add code to your problem submission page in notion which is created after a successful submission.                                                                                                                                                            | `true`             |
-| `leetnotion.companies.sortStrategy`               | Sorting strategy for companies.                                                                                                                                                                                                                               | `Popularity`       |
-| `leetnotion.language.header`                      | A custom header added to each solution file for the selected language.                                                                                                                                                                                        |                    |
-| `leetnotion.language.footer`                      | A custom footer added to each solution file for the selected language.                                                                                                                                                                                        |                    |
-| `leetnotion.changeStatusWhenUploadingSubmissions` | Change status of problem when uploading existing submissions to the template.                                                                                                                                                                                 | `true`             |
+| Setting                      | Example              | Purpose                              |
+| ---------------------------- | -------------------- | ------------------------------------ |
+| `leetnotion.workspaceFolder` | `/home/you/leetcode` | Folder where problem files are saved |
+| `leetnotion.defaultLanguage` | `cpp`                | Language used for new files          |
+| `leetnotion.enableSideMode`  | `true`               | Opens problem pages beside the code  |
 
-## Want Help?
+The `leetnotion` prefix is historical and stays for compatibility.
 
-When you meet any problem, you can check out the [Troubleshooting](https://github.com/leetnotion/vscode-leetnotion/wiki/Troubleshooting) and [FAQ](https://github.com/leetnotion/vscode-leetnotion/wiki/FAQ) first.
+## Help
 
-## Acknowledgement
+If sync does not respond, check that the temporary add-on is still loaded and that the cloned folder has not moved.
 
-LeetNotion builds upon the fantastic work of the open-source [LeetCode VS Code extension](https://github.com/LeetCode-OpenSource/vscode-leetcode). This project wouldn’t be possible without the foundation provided by the original developers. Thank you to the contributors of the LeetCode extension for their work and dedication in creating such a useful tool for the developer community.
+For anything else, [open an issue](https://github.com/shironek0o/vscode-leetcode/issues) with your VS Code version, browser and the steps to reproduce the problem. Leave out cookies and other session data.
 
-<div align="center">
-    <a href="https://www.buymeacoffee.com/codewithsathya" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" height="41px"></a>
-    <a href="https://paypal.me/myselfsathya"><img src="https://raw.githubusercontent.com/codewithsathya/vscode-codeforces/refs/heads/main/resources/paypal.png" alt="PayPal" height="41px" width="220"></a>
-    <a href="https://donate.codewithsathya.com/">
-        <img src="https://raw.githubusercontent.com/codewithsathya/vscode-codeforces/refs/heads/main/resources/upi.png" alt="UPI Pay" height="41" width="220">
-    </a> <br>
-</div>
+If you are changing the code, run these checks first.
+
+```bash
+pnpm test
+pnpm run lint
+pnpm exec tsc --noEmit
+```
+
+## Credits
+
+Maintained by [shironek0o](https://github.com/shironek0o). This independent fork of [LeetNotion](https://github.com/leetnotion/vscode-leetnotion) is distributed under the [MIT License](LICENSE). The layout of this guide takes inspiration from [LeetCode for VS Code](https://github.com/LeetCode-OpenSource/vscode-leetcode). The [LeetCode logo](https://leetcode.com/static/images/LeetCode_logo_rvs.png) belongs to LeetCode. This extension is unaffiliated with LeetCode.

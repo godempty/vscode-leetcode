@@ -29,3 +29,5 @@ scripts/**
 node_modules/**
 CLAUDE.md
 AGENTS.md
+
+.ruff_cache/**

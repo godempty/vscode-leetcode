@@ -7,7 +7,6 @@ export namespace DialogOptions {
 	export const yes: vscode.MessageItem = { title: 'Yes' };
 	export const no: vscode.MessageItem = { title: 'No', isCloseAffordance: true };
 	export const never: vscode.MessageItem = { title: 'Never' };
-	export const signUp: vscode.MessageItem = { title: 'Sign up' };
 }
 
 export async function promptForOpenOutputChannel(message: string, type: DialogType): Promise<void> {
@@ -43,21 +42,9 @@ export async function promptForOpenOutputChannel(message: string, type: DialogTy
 }
 
 export async function promptForSignIn(): Promise<void> {
-	const choice: vscode.MessageItem | undefined = await vscode.window.showInformationMessage(
-		'Please sign in to LeetCode.',
-		DialogOptions.yes,
-		DialogOptions.no,
-		DialogOptions.signUp,
-	);
-	switch (choice) {
-		case DialogOptions.yes:
-			await vscode.commands.executeCommand('leetnotion.signin');
-			break;
-		case DialogOptions.signUp:
-			openUrl('https://leetcode.com/accounts/signup/');
-			break;
-		default:
-			break;
+	const action = 'Sign In with Browser Extension';
+	if (await vscode.window.showInformationMessage('Please sign in to LeetCode.', action)) {
+		await vscode.commands.executeCommand('leetnotion.signin');
 	}
 }
 
@@ -127,10 +114,6 @@ export async function showDirectorySelectDialog(
 		openLabel: 'Select',
 	};
 	return await vscode.window.showOpenDialog(options);
-}
-
-export async function openUrl(url: string): Promise<void> {
-	vscode.commands.executeCommand('vscode.open', vscode.Uri.parse(url));
 }
 
 export enum DialogType {

@@ -2,6 +2,7 @@ import { extractArrayElements } from '@/utils/dataUtils';
 import * as os from 'os';
 import * as path from 'path';
 import * as vscode from 'vscode';
+import { customCodeLensProvider } from '../codelens/CustomCodeLensProvider';
 import { globalState } from '../globalState';
 import { leetCodeManager } from '../leetCodeManager';
 import { Category, defaultProblem, ProblemState } from '../shared';
@@ -10,7 +11,7 @@ import { LeetCodeNode } from './LeetCodeNode';
 import { leetCodeTreeItemDecorationProvider } from './LeetCodeTreeItemDecorationProvider';
 
 export class LeetCodeTreeDataProvider implements vscode.TreeDataProvider<LeetCodeNode> {
-	private context: vscode.ExtensionContext;
+	private context!: vscode.ExtensionContext;
 
 	private onDidChangeTreeDataEvent: vscode.EventEmitter<LeetCodeNode | undefined | null> =
 		new vscode.EventEmitter<LeetCodeNode | undefined | null>();
@@ -20,6 +21,7 @@ export class LeetCodeTreeDataProvider implements vscode.TreeDataProvider<LeetCod
 	public initialize(context: vscode.ExtensionContext): void {
 		this.context = context;
 		explorerNodeManager.setOnTreeChanged(() => {
+			customCodeLensProvider.refresh();
 			this.onDidChangeTreeDataEvent.fire(null);
 			leetCodeTreeItemDecorationProvider.refresh();
 		});

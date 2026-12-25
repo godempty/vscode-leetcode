@@ -6,8 +6,11 @@ import { DialogType, promptForOpenOutputChannel } from './uiUtils';
 
 const referer = 'vscode-lc-extension';
 
-export function LcAxios<T = any>(path: string, settings?: AxiosRequestConfig): AxiosPromise<T> {
-	const cookie = globalState.getCookie();
+export function LcAxios<T = any>(
+	path: string,
+	settings?: AxiosRequestConfig,
+	cookie = globalState.getCookie(),
+): AxiosPromise<T> {
 	if (!cookie) {
 		promptForOpenOutputChannel(
 			`Failed to obtain the cookie. Please log in again.`,

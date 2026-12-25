@@ -14,7 +14,6 @@ import {
 	ContestDetail,
 	Lists,
 	ListsWithQuestions,
-	Mapping,
 	ProblemRatingMap,
 	QuestionCompanyTags,
 	Sheets,
@@ -274,29 +273,13 @@ export function getCompanyPopularity(): Record<string, number> {
 	return companyPoularityMapping;
 }
 
-export function getTitleSlugPageIdMapping() {
-	const questionNumberPageIdMapping = globalState.getQuestionNumberPageIdMapping();
-	if (!questionNumberPageIdMapping) {
-		throw new Error(`question-number-page-id-mapping-not-found`);
-	}
-	const titleSlugQuestionNumberMapping = globalState.getTitleSlugQuestionNumberMapping();
-	if (!titleSlugQuestionNumberMapping) {
-		throw new Error(`title-slug-question-number-mapping-not-found`);
-	}
-	const mapping: Mapping = {};
-	for (const [slug, questionNumber] of Object.entries(titleSlugQuestionNumberMapping)) {
-		mapping[slug] = questionNumberPageIdMapping[questionNumber];
-	}
-	return mapping;
-}
-
 export async function getLists(): Promise<Lists> {
 	let lists = globalState.getLists();
 	if (!lists) {
 		lists = await leetcodeClient.getLists();
 		globalState.setLists(lists);
 	}
-	return lists;
+	return lists ?? [];
 }
 
 export async function getListsWithQuestions(): Promise<ListsWithQuestions> {

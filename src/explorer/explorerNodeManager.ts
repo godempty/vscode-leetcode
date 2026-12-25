@@ -1,6 +1,6 @@
 import { leetcodeTreeView } from '@/extension';
 import { leetCodeChannel } from '@/leetCodeChannel';
-import { LeetnotionTree, ListsWithQuestions } from '@/types';
+import { LeetCodeTree, ListsWithQuestions } from '@/types';
 import { isEqual } from 'lodash';
 import { Disposable } from 'vscode';
 import * as list from '../commands/list';
@@ -37,7 +37,7 @@ import { LeetCodeNode } from './LeetCodeNode';
 
 class ExplorerNodeManager implements Disposable {
 	private explorerNodeMap: Map<string, LeetCodeNode> = new Map<string, LeetCodeNode>();
-	private dataTree: LeetnotionTree = {};
+	private dataTree: LeetCodeTree = {};
 	private completedFolderIds: Set<string> = new Set<string>();
 	private acProblemIds: Set<string> = new Set<string>();
 	private lockedProblemIds: Set<string> = new Set<string>();
@@ -45,7 +45,6 @@ class ExplorerNodeManager implements Disposable {
 	private pendingRefresh: Promise<void> | null = null;
 	private onTreeChanged: () => void = () => {};
 	private onNewProblemsDetected: (newProblems: IProblem[]) => void = () => {};
-	private onLiveProblemsFetched: (problems: IProblem[]) => void = () => {};
 	private lastBuildArgs: {
 		problems: IProblem[];
 		topicTags: Record<string, string[]>;
@@ -59,10 +58,6 @@ class ExplorerNodeManager implements Disposable {
 
 	public setOnNewProblemsDetected(callback: (newProblems: IProblem[]) => void): void {
 		this.onNewProblemsDetected = callback;
-	}
-
-	public setOnLiveProblemsFetched(callback: (problems: IProblem[]) => void): void {
-		this.onLiveProblemsFetched = callback;
 	}
 
 	public isFolderCompleted(id: string): boolean {
@@ -153,7 +148,7 @@ class ExplorerNodeManager implements Disposable {
 			newNodeMap.set(problem.id, new LeetCodeNode(problem));
 		}
 
-		const newDataTree: LeetnotionTree = {
+		const newDataTree: LeetCodeTree = {
 			[Category.All]: filtered.map((problem) => problem.id),
 			[Category.Difficulty]: {
 				Easy: filtered
@@ -258,7 +253,6 @@ class ExplorerNodeManager implements Disposable {
 				leetCodeChannel.appendLine(
 					`[refreshCache] Phase 2: Live tree rendered (${Date.now() - start}ms)`,
 				);
-				this.onLiveProblemsFetched(liveProblems);
 			}
 
 			leetCodeChannel.appendLine(
@@ -283,7 +277,13 @@ class ExplorerNodeManager implements Disposable {
 	}
 
 	public getNodeById(id: string): LeetCodeNode | undefined {
-		return this.explorerNodeMap.get(id);
+		const node = this.explorerNodeMap.get(id);
+		if (node) return node;
+
+		// An existing solution may be open before the tree loads or hidden by a filter.
+		const problems = this.lastBuildArgs?.problems ?? globalState.getCachedProblems();
+		const problem = problems?.find((item) => item.id === id);
+		return problem && new LeetCodeNode(problem);
 	}
 
 	public getChildrenNodesById(id: string): LeetCodeNode[] {

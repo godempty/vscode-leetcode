@@ -1,20 +1,20 @@
 {
-	"name": "vscode-leetnotion",
-	"displayName": "Leetnotion",
-	"description": "Solve LeetCode problems in VsCode and keep your submissions in sync with your Ultimate LeetCode Tracker template in notion",
-	"version": "2.0.0",
-	"author": "codewithsathya",
-	"publisher": "leetnotion",
+	"name": "vscode-leetcode",
+	"displayName": "Leetcode",
+	"description": "Solve LeetCode problems in VS Code with editable test cases, editorials, community solutions and submission history.",
+	"version": "2.2.0",
+	"author": "shironek0o",
+	"publisher": "shironek0o",
 	"license": "MIT",
-	"icon": "resources/LeetNotion.png",
+	"icon": "resources/LeetCode.png",
 	"engines": {
 		"vscode": "^1.93.0"
 	},
 	"repository": {
 		"type": "git",
-		"url": "https://github.com/Leetnotion/vscode-leetnotion"
+		"url": "https://github.com/shironek0o/vscode-leetcode.git"
 	},
-	"homepage": "https://github.com/Leetnotion/vscode-leetnotion/blob/master/README.md",
+	"homepage": "https://github.com/shironek0o/vscode-leetcode#readme",
 	"categories": [
 		"Other",
 		"Snippets",
@@ -23,117 +23,125 @@
 	"keywords": [
 		"leetcode",
 		"algorithm",
-		"interview",
-		"notion"
+		"interview"
 	],
 	"preview": false,
-	"activationEvents": [],
+	"activationEvents": [
+		"workspaceContains:[0-9]*.*.cpp"
+	],
 	"main": "./out/src/extension",
 	"contributes": {
 		"commands": [
 			{
 				"command": "leetnotion.deleteCache",
 				"title": "Delete Cache",
-				"category": "Leetnotion"
+				"category": "Leetcode"
 			},
 			{
 				"command": "leetnotion.refreshData",
 				"title": "Refresh Problem Data",
-				"category": "LeetNotion"
+				"category": "Leetcode"
 			},
 			{
 				"command": "leetnotion.signin",
 				"title": "Sign In",
-				"category": "Leetnotion",
+				"category": "Leetcode",
 				"icon": "$(sign-in)"
 			},
 			{
 				"command": "leetnotion.signout",
 				"title": "Sign Out",
-				"category": "Leetnotion"
+				"category": "Leetcode"
 			},
 			{
 				"command": "leetnotion.refreshExplorer",
 				"title": "Refresh",
-				"category": "Leetnotion",
+				"category": "Leetcode",
 				"icon": "$(refresh)"
 			},
 			{
 				"command": "leetnotion.syncLists",
 				"title": "Sync Lists",
-				"category": "Leetnotion",
+				"category": "Leetcode",
 				"icon": "$(sync)"
 			},
 			{
 				"command": "leetnotion.pickOne",
 				"title": "Pick One",
-				"category": "Leetnotion"
+				"category": "Leetcode"
 			},
 			{
 				"command": "leetnotion.showProblem",
 				"title": "Show Problem",
-				"category": "Leetnotion"
+				"category": "Leetcode"
 			},
 			{
 				"command": "leetnotion.previewProblem",
 				"title": "Preview Problem",
-				"category": "Leetnotion"
+				"category": "Leetcode"
 			},
 			{
 				"command": "leetnotion.searchProblem",
 				"title": "Search Problem",
-				"category": "Leetnotion",
+				"category": "Leetcode",
 				"icon": "$(search)"
 			},
 			{
 				"command": "leetnotion.showSolution",
-				"title": "Show Top Voted Solution",
-				"category": "Leetnotion"
+				"title": "Browse Solutions",
+				"category": "Leetcode"
+			},
+			{
+				"command": "leetnotion.cleanSolution",
+				"title": "Remove LeetCode Markers from Current File",
+				"category": "Leetcode"
 			},
 			{
 				"command": "leetnotion.testSolution",
 				"title": "Test in LeetCode",
-				"category": "Leetnotion"
+				"category": "Leetcode",
+				"icon": "$(play)"
 			},
 			{
 				"command": "leetnotion.submitSolution",
 				"title": "Submit to LeetCode",
-				"category": "Leetnotion"
+				"category": "Leetcode",
+				"icon": "$(cloud-upload)"
 			},
 			{
 				"command": "leetnotion.searchCompany",
 				"title": "Search Company",
-				"category": "Leetnotion",
+				"category": "Leetcode",
 				"icon": "$(search)"
 			},
 			{
 				"command": "leetnotion.searchList",
 				"title": "Search List",
-				"category": "Leetnotion",
+				"category": "Leetcode",
 				"icon": "$(search)"
 			},
 			{
 				"command": "leetnotion.searchTag",
 				"title": "Search Tag",
-				"category": "Leetnotion",
+				"category": "Leetcode",
 				"icon": "$(search)"
 			},
 			{
 				"command": "leetnotion.searchSheets",
 				"title": "Search Sheets",
-				"category": "Leetnotion",
+				"category": "Leetcode",
 				"icon": "$(search)"
 			},
 			{
 				"command": "leetnotion.searchContests",
 				"title": "Search Contests",
-				"category": "Leetnotion",
+				"category": "Leetcode",
 				"icon": "$(search)"
 			},
 			{
 				"command": "leetnotion.addFavorite",
 				"title": "Add to Favorite List",
-				"category": "Leetnotion",
+				"category": "Leetcode",
 				"icon": {
 					"light": "resources/light/like.png",
 					"dark": "resources/dark/like.png"
@@ -142,7 +150,7 @@
 			{
 				"command": "leetnotion.removeFavorite",
 				"title": "Remove from Favorite List",
-				"category": "Leetnotion",
+				"category": "Leetcode",
 				"icon": {
 					"light": "resources/light/dislike.png",
 					"dark": "resources/dark/dislike.png"
@@ -151,60 +159,46 @@
 			{
 				"command": "leetnotion.switchDefaultLanguage",
 				"title": "Switch Default Language",
-				"category": "Leetnotion"
+				"category": "Leetcode"
 			},
 			{
 				"command": "leetnotion.problems.sort",
 				"title": "Sort Problems",
-				"category": "Leetnotion",
+				"category": "Leetcode",
 				"icon": "$(sort-precedence)"
 			},
 			{
 				"command": "leetnotion.clearAllData",
 				"title": "Clear all data",
-				"category": "Leetnotion"
-			},
-			{
-				"command": "leetnotion.updateTemplateInfo",
-				"title": "Update notion information in the extension",
-				"category": "Leetnotion"
-			},
-			{
-				"command": "leetnotion.integrateNotion",
-				"title": "Integrate notion with the leetnotion extension",
-				"category": "Leetnotion"
-			},
-			{
-				"command": "leetnotion.updateTemplate",
-				"title": "Update leetnotion template",
-				"category": "Leetnotion"
-			},
-			{
-				"command": "leetnotion.addSubmissions",
-				"title": "Add existing submissions to template",
-				"category": "LeetNotion"
+				"category": "Leetcode"
 			},
 			{
 				"command": "leetnotion.createSession",
 				"title": "Create Session",
-				"category": "LeetNotion"
+				"category": "Leetcode"
 			},
 			{
 				"command": "leetnotion.switchSession",
 				"title": "Switch Session",
-				"category": "LeetNotion"
+				"category": "Leetcode"
 			},
 			{
 				"command": "leetnotion.deleteSession",
 				"title": "Delete Session",
-				"category": "LeetNotion"
+				"category": "Leetcode"
+			},
+			{
+				"command": "leetnotion.showSubmissions",
+				"title": "Show Submissions",
+				"category": "Leetcode",
+				"icon": "$(history)"
 			}
 		],
 		"viewsContainers": {
 			"activitybar": [
 				{
 					"id": "leetnotion",
-					"title": "Leetnotion",
+					"title": "Leetcode",
 					"icon": "resources/LeetCode.svg"
 				}
 			]
@@ -305,19 +299,16 @@
 					"command": "leetnotion.searchContests",
 					"when": "view == leetnotionExplorer && viewItem == contests",
 					"group": "inline"
+				},
+				{
+					"command": "leetnotion.showSubmissions",
+					"when": "view == leetnotionExplorer && viewItem =~ /problem*/",
+					"group": "leetnotion@4"
 				}
 			],
 			"commandPalette": [
 				{
 					"command": "leetnotion.showProblem",
-					"when": "never"
-				},
-				{
-					"command": "leetnotion.showSolution",
-					"when": "never"
-				},
-				{
-					"command": "leetnotion.previewProblem",
 					"when": "never"
 				},
 				{
@@ -362,18 +353,22 @@
 				{
 					"command": "leetnotion.previewProblem",
 					"group": "leetnotion@4"
+				},
+				{
+					"command": "leetnotion.showSubmissions",
+					"group": "leetnotion@5"
 				}
 			]
 		},
 		"submenus": [
 			{
 				"id": "leetnotion.editorAction",
-				"label": "Leetnotion"
+				"label": "Leetcode"
 			}
 		],
 		"configuration": [
 			{
-				"title": "Leetnotion",
+				"title": "Leetcode",
 				"properties": {
 					"leetnotion.onlyShowAlgorithmProblems": {
 						"type": "boolean",
@@ -719,29 +714,22 @@
 					},
 					"leetnotion.editor.shortcuts": {
 						"type": "array",
-						"default": [
-							"submit",
-							"test"
-						],
+						"default": [],
 						"scope": "application",
 						"items": {
 							"type": "string",
 							"enum": [
-								"submit",
-								"test",
 								"star",
 								"solution",
 								"description"
 							],
 							"enumDescriptions": [
-								"Submit your answer to LeetCode.",
-								"Test your answer with customized test cases.",
 								"Star or unstar the current problem.",
-								"Show the top voted solution for the current problem.",
+								"Browse solutions for the current problem.",
 								"Show the problem description page."
 							]
 						},
-						"description": "Customize the shortcuts in editors."
+						"description": "Optional CodeLens links. Run and Submit are in the test panel."
 					},
 					"leetnotion.enableSideMode": {
 						"type": "boolean",
@@ -772,24 +760,6 @@
 						],
 						"description": "Sorting strategy for problems list."
 					},
-					"leetnotion.allowReportData": {
-						"type": "boolean",
-						"default": true,
-						"scope": "application",
-						"description": "Allow Leetnotion to report anonymous usage data to improve the product."
-					},
-					"leetnotion.enableNotionIntegration": {
-						"type": "boolean",
-						"default": true,
-						"scope": "application",
-						"description": "Enable notion integration to sync with your notion template."
-					},
-					"leetnotion.addCodeToSubmissionPage": {
-						"type": "boolean",
-						"default": true,
-						"scope": "application",
-						"description": "Add code to your problem submission page in notion which is created after a successful submission."
-					},
 					"leetnotion.companies.sortStrategy": {
 						"type": "string",
 						"default": "Popularity",
@@ -810,12 +780,6 @@
 						"scope": "application",
 						"description": "A custom footer added to each solution file for the selected language."
 					},
-					"leetnotion.changeStatusWhenUploadingSubmissions": {
-						"type": "boolean",
-						"scope": "application",
-						"default": true,
-						"description": "Change status of problem when uploading existing submissions to the template."
-					},
 					"leetnotion.enableAIFeatures": {
 						"type": "boolean",
 						"default": true,
@@ -831,6 +795,7 @@
 		"compile": "node ./esbuild.js",
 		"watch": "tsc -watch -p ./",
 		"lint": "eslint src/**/*.ts",
+		"test": "tsx --test test/*.test.ts",
 		"generate-static-data": "tsx scripts/generate-static-data.ts",
 		"build": "vsce package --no-dependencies",
 		"vs-publish": "vsce publish"
@@ -855,14 +820,11 @@
 	},
 	"dependencies": {
 		"@leetnotion/leetcode-api": "^3.0.2",
-		"@leetnotion/notion-api": "^0.0.2",
 		"axios": "^1.20.0",
-		"bottleneck": "^2.19.5",
 		"fs-extra": "^11.4.1",
 		"he": "^1.2.0",
 		"highlight.js": "^11.12.0",
 		"lodash": "^4.18.1",
-		"markdown-it": "^15.0.2",
-		"mixpanel": "^0.24.0"
+		"markdown-it": "^15.0.2"
 	}
 }

@@ -15,31 +15,40 @@ import { explorerNodeManager } from '../explorer/explorerNodeManager';
 import { LeetCodeNode } from '../explorer/LeetCodeNode';
 import { globalState } from '../globalState';
 import { leetCodeChannel } from '../leetCodeChannel';
-import { leetcodeClient } from '../leetCodeClient';
-import { Category, IProblem, IQuickItemEx, languages, PREMIUM_URL, ProblemState } from '../shared';
+import type { ProblemTab } from '../request/problemPages';
+import { Category, IProblem, IQuickItemEx, languages, ProblemState } from '../shared';
 import { handleError } from '../utils/errorUtils';
-import { genFileExt, genFileName, getNodeIdFromFile } from '../utils/problemUtils';
+import {
+	buildCodeTemplate,
+	genFileExt,
+	genFileName,
+	getNodeIdFromFile,
+	knownSolution,
+	rememberSolution,
+} from '../utils/problemUtils';
 import * as settingUtils from '../utils/settingUtils';
 import { getCodeFooter, getCodeHeader, IDescriptionConfiguration } from '../utils/settingUtils';
-import TrackData from '../utils/trackingUtils';
-import { DialogOptions, openSettingsEditor, openUrl, promptHintMessage } from '../utils/uiUtils';
-import { getActiveFilePath, selectWorkspaceFolder } from '../utils/workspaceUtils';
+import { DialogOptions, openSettingsEditor, promptHintMessage } from '../utils/uiUtils';
+import { selectWorkspaceFolder } from '../utils/workspaceUtils';
 import { leetCodePreviewProvider } from '../webview/leetCodePreviewProvider';
-import { leetCodeSolutionProvider } from '../webview/leetCodeSolutionProvider';
 import * as list from './list';
 export async function previewProblem(
-	input: IProblem | vscode.Uri,
+	input?: IProblem | vscode.Uri,
 	isSideMode: boolean = false,
+	filePath?: string,
+	page?: ProblemTab,
 ): Promise<void> {
 	let node: IProblem;
+	input ??= vscode.window.activeTextEditor?.document.uri;
+	if (!input) {
+		return;
+	}
 
 	if (input instanceof vscode.Uri) {
-		const activeFilePath: string = input.fsPath;
-		const id: string = await getNodeIdFromFile(activeFilePath);
+		filePath = input.fsPath;
+		const id: string = await getNodeIdFromFile(filePath);
 		if (!id) {
-			vscode.window.showErrorMessage(
-				`Failed to resolve the problem id from file: ${activeFilePath}.`,
-			);
+			vscode.window.showErrorMessage(`Failed to resolve the problem id from file: ${filePath}.`);
 			return;
 		}
 		const cachedNode: IProblem | undefined = explorerNodeManager.getNodeById(id);
@@ -54,30 +63,20 @@ export async function previewProblem(
 		node = input;
 		const { isPremium } = globalState.getUserStatus() ?? {};
 		if (input.locked && !isPremium) {
-			const url = PREMIUM_URL;
-			openUrl(url);
+			vscode.window.showInformationMessage('This problem requires LeetCode Premium.');
 			return;
 		}
 	}
-
-	TrackData.report({
-		event_key: `vscode_open_problem`,
-		type: 'click',
-		extra: JSON.stringify({
-			problem_id: node.id,
-			problem_name: node.name,
-		}),
-	});
 
 	try {
 		const totalStart = Date.now();
 
 		const apiStart = Date.now();
-		const problem = await leetcodeClient.leetcode.getQuestionDetailsByTitleSlug(node.slug);
+		const problem = await leetCodePreviewProvider.getQuestion(node);
 		const apiTime = Date.now() - apiStart;
 		leetCodeChannel.appendLine(`[${node.id}] ${node.name}: API call took ${apiTime}ms`);
 
-		leetCodePreviewProvider.show(problem, node, isSideMode);
+		leetCodePreviewProvider.show(problem, node, { sideMode: isSideMode, filePath, page });
 
 		const totalTime = Date.now() - totalStart;
 		leetCodeChannel.appendLine(
@@ -210,73 +209,6 @@ export async function searchLists(): Promise<void> {
 	}
 }
 
-export async function showSolution(input?: LeetCodeNode | vscode.Uri): Promise<void> {
-	const language: string | undefined = await fetchProblemLanguage();
-	if (!language) {
-		return;
-	}
-	try {
-		let problemId: string | undefined;
-		let problemSlug: string | undefined;
-
-		if (input instanceof LeetCodeNode) {
-			problemId = input.id;
-			problemSlug = input.slug;
-		} else {
-			// Triggered from Code Lens/context menu (Uri) or command palette (no input)
-			const filePath = input instanceof vscode.Uri ? input.fsPath : await getActiveFilePath();
-			if (filePath) {
-				const nodeId = await getNodeIdFromFile(filePath);
-				const node = explorerNodeManager.getNodeById(nodeId);
-				problemId = node?.id;
-				problemSlug = node?.slug;
-			}
-		}
-
-		if (!problemId || !problemSlug) {
-			vscode.window.showErrorMessage('Could not determine problem for solution lookup.');
-			return;
-		}
-
-		let solution = await leetcodeClient.getTopVotedSolution(problemSlug, language);
-		let solutionLang = language;
-		if (!solution) {
-			const tryAnyLang = 'Check in Other Language';
-			const choice = await vscode.window.showErrorMessage(
-				'No solution found for this problem and language.',
-				tryAnyLang,
-			);
-			if (choice !== tryAnyLang) {
-				return;
-			}
-			solution = await leetcodeClient.getTopVotedSolution(problemSlug);
-			if (!solution) {
-				vscode.window.showErrorMessage('No solution found for this problem in any language.');
-				return;
-			}
-			solutionLang = '';
-		}
-
-		let url = `https://leetcode.com/problems/${problemSlug}/solutions/${solution.topicId}/${solution.slug}`;
-
-		leetCodeSolutionProvider.show({
-			title: solution.title,
-			url,
-			avatar: solution.author.userAvatar,
-			authorName: solution.author.realName,
-			authorUsername: solution.author.userName,
-			views: solution.hitCount,
-			createdAt: solution.createdAt,
-			tags: solution.tags.map((tag) => tag.name),
-			content: solution.content.replace(/\\n/g, '\n'),
-			votes: String(solution.reactions[0].count || 0),
-			lang: solutionLang,
-		});
-	} catch (error) {
-		await handleError(error, 'fetch the top voted solution');
-	}
-}
-
 async function fetchProblemLanguage(): Promise<string | undefined> {
 	const leetCodeConfig: vscode.WorkspaceConfiguration =
 		vscode.workspace.getConfiguration('leetnotion');
@@ -355,16 +287,21 @@ async function showProblemInternal(node: IProblem): Promise<void> {
 		const descriptionConfig: IDescriptionConfiguration = settingUtils.getDescriptionConfiguration();
 
 		if (!(await fse.pathExists(finalPath))) {
-			await fse.createFile(finalPath);
-			const codeTemplate = await leetcodeClient.getCodeTemplate(
-				node.slug,
-				language,
-				descriptionConfig.showInComment,
-			);
+			const question = await leetCodePreviewProvider.getQuestion(node);
+			const codeTemplate = buildCodeTemplate(question, language, descriptionConfig.showInComment);
 			const codeHeader: string = getCodeHeader(language);
 			const codeFooter: string = getCodeFooter(language);
-			await fse.writeFile(finalPath, codeHeader + codeTemplate + codeFooter);
+			await fse.outputFile(finalPath, codeHeader + codeTemplate + codeFooter, { flag: 'wx' });
+		} else {
+			const existing = knownSolution(finalPath, await fse.readFile(finalPath, 'utf8'));
+			if (existing && existing.id !== node.id) {
+				vscode.window.showErrorMessage(
+					`This path already belongs to problem ${existing.id}. Use a unique filename in leetnotion.filePath.`,
+				);
+				return;
+			}
 		}
+		await rememberSolution(finalPath, { id: node.id, lang: language });
 		await vscode.window.showTextDocument(vscode.Uri.file(finalPath), {
 			preview: false,
 			viewColumn: vscode.ViewColumn.One,
@@ -379,11 +316,9 @@ async function showProblemInternal(node: IProblem): Promise<void> {
 			),
 		];
 		if (descriptionConfig.showInWebview) {
-			if (leetCodePreviewProvider.isShowingNode(node)) {
-				leetCodePreviewProvider.revealAsSide();
-			} else {
-				promises.push(showDescriptionView(node));
-			}
+			promises.push(
+				previewProblem(node, leetCodeConfig.get<boolean>('enableSideMode', true), finalPath),
+			);
 		}
 
 		await Promise.all(promises);
@@ -392,12 +327,6 @@ async function showProblemInternal(node: IProblem): Promise<void> {
 	}
 }
 
-async function showDescriptionView(node: IProblem): Promise<void> {
-	return previewProblem(
-		node,
-		vscode.workspace.getConfiguration('leetnotion').get<boolean>('enableSideMode', true),
-	);
-}
 async function parseProblemsToPicks(
 	p: Promise<IProblem[]>,
 ): Promise<Array<IQuickItemEx<IProblem>>> {

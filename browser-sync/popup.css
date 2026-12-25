@@ -1,0 +1,142 @@
+:root {
+	--bg: #161618;
+	--surface: #212124;
+	--line: #2c2c30;
+	--fg: #ededf0;
+	--muted: #8e8e96;
+	--accent: #ffa116;
+	--accent-hi: #ffb444;
+	--on-accent: #1a1204;
+	--ok: #2cbb5d;
+	--warn: #f0b429;
+	--err: #ef4743;
+	color-scheme: dark;
+}
+
+* {
+	box-sizing: border-box;
+}
+
+body {
+	margin: 0;
+	width: 248px;
+	padding: 12px;
+	display: grid;
+	gap: 10px;
+	background: var(--bg);
+	color: var(--fg);
+	font:
+		13px/1.4 system-ui,
+		'Noto Sans CJK TC',
+		sans-serif;
+}
+
+.status {
+	display: flex;
+	gap: 9px;
+	align-items: center;
+	padding: 9px 11px;
+	border: 1px solid var(--line);
+	border-radius: 10px;
+	background: var(--surface);
+	color: var(--muted);
+}
+
+.dot {
+	width: 9px;
+	height: 9px;
+	border-radius: 50%;
+	background: var(--muted);
+	flex: none;
+	transition:
+		background 0.2s,
+		box-shadow 0.2s;
+}
+
+.status[data-state='ok'] {
+	color: var(--fg);
+}
+
+.status[data-state='ok'] .dot {
+	background: var(--ok);
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 25%, transparent);
+}
+
+.status[data-state='warn'] .dot {
+	background: var(--warn);
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--warn) 22%, transparent);
+}
+
+.status[data-state='off'] .dot {
+	background: var(--err);
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--err) 22%, transparent);
+}
+
+button {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+	height: 38px;
+	border: 0;
+	border-radius: 10px;
+	background: var(--accent);
+	color: var(--on-accent);
+	font: inherit;
+	font-weight: 600;
+	cursor: pointer;
+	transition:
+		background 0.15s,
+		color 0.15s,
+		transform 0.05s;
+}
+
+button:hover:not(:disabled) {
+	background: var(--accent-hi);
+}
+
+button:active:not(:disabled) {
+	transform: scale(0.98);
+}
+
+button:focus-visible {
+	outline: 2px solid var(--accent-hi);
+	outline-offset: 2px;
+}
+
+button:disabled {
+	background: var(--surface);
+	color: var(--muted);
+	cursor: default;
+}
+
+button[data-result='ok'] {
+	background: var(--ok);
+	color: #fff;
+}
+
+button[data-result='err'] {
+	background: var(--err);
+	color: #fff;
+}
+
+.spinner {
+	display: none;
+	width: 13px;
+	height: 13px;
+	border: 2px solid currentColor;
+	border-right-color: transparent;
+	border-radius: 50%;
+	animation: spin 0.7s linear infinite;
+}
+
+button.busy .spinner {
+	display: inline-block;
+}
+
+@keyframes spin {
+	to {
+		transform: rotate(360deg);
+	}
+}

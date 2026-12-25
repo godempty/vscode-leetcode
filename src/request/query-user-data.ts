@@ -14,12 +14,17 @@ const graphqlStr = `
     }
 `;
 
-export const queryUserData = async (): Promise<UserDataType> => {
-	return LcAxios(urls.userGraphql, {
-		method: 'POST',
-		data: {
-			query: graphqlStr,
-			variables: {},
+export const queryUserData = async (cookie: string): Promise<UserDataType> => {
+	return LcAxios(
+		urls.userGraphql,
+		{
+			method: 'POST',
+			timeout: 15_000,
+			data: {
+				query: graphqlStr,
+				variables: {},
+			},
 		},
-	}).then((res) => res.data.data.userStatus);
+		cookie,
+	).then((res) => res.data.data.userStatus);
 };
