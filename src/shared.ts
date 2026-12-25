@@ -1,0 +1,166 @@
+import * as vscode from 'vscode';
+
+export interface IQuickItemEx<T> extends vscode.QuickPickItem {
+	value: T;
+}
+
+export enum UserStatus {
+	SignedIn = 1,
+	SignedOut = 2,
+}
+
+export const languages: string[] = [
+	'bash',
+	'c',
+	'cpp',
+	'csharp',
+	'golang',
+	'java',
+	'javascript',
+	'kotlin',
+	'mysql',
+	'php',
+	'python',
+	'python3',
+	'ruby',
+	'rust',
+	'scala',
+	'swift',
+	'typescript',
+];
+
+export const langExt: Map<string, string> = new Map([
+	['bash', 'sh'],
+	['c', 'c'],
+	['cpp', 'cpp'],
+	['csharp', 'cs'],
+	['golang', 'go'],
+	['java', 'java'],
+	['javascript', 'js'],
+	['kotlin', 'kt'],
+	['mysql', 'sql'],
+	['php', 'php'],
+	['python', 'py'],
+	['python3', 'py'],
+	['ruby', 'rb'],
+	['rust', 'rs'],
+	['scala', 'scala'],
+	['swift', 'swift'],
+	['typescript', 'ts'],
+	['dart', 'dart'],
+	['elixir', 'ex'],
+	['erlang', 'erl'],
+	['racket', 'rkt'],
+]);
+
+export enum ProblemState {
+	AC = 1,
+	NotAC = 2,
+	Unknown = 3,
+	Locked = 4,
+}
+
+export interface IProblem {
+	isFavorite: boolean;
+	locked: boolean;
+	state: ProblemState;
+	id: string;
+	questionId: number;
+	name: string;
+	slug: string;
+	difficulty: string;
+	passRate: string;
+	companies: string[];
+	tags: string[];
+	rating?: number;
+	problemIndex?: string;
+	contestName?: string;
+}
+
+export interface ProblemRating {
+	ID: number;
+	Rating: number;
+	ContestID_en: string;
+	ProblemIndex: string;
+}
+
+export const defaultProblem: IProblem = {
+	isFavorite: false,
+	locked: false,
+	state: ProblemState.Unknown,
+	id: '',
+	questionId: 0,
+	name: '',
+	slug: '',
+	difficulty: '',
+	passRate: '',
+	companies: [] as string[],
+	tags: [] as string[],
+};
+
+export enum Category {
+	All = 'All',
+	Difficulty = 'Difficulty',
+	Tag = 'Tag',
+	Company = 'Company',
+	Favorite = 'Favorite',
+	Daily = 'Daily',
+	Sheets = 'Sheets',
+	Sublist = 'Sublist',
+	Lists = 'Lists',
+	Contests = 'Contests',
+}
+
+export enum DescriptionConfiguration {
+	InWebView = 'In Webview',
+	InFileComment = 'In File Comment',
+	Both = 'Both',
+	None = 'None',
+}
+
+export enum SortingStrategy {
+	None = 'None',
+	AcceptanceRateAsc = 'Acceptance Rate (Ascending)',
+	AcceptanceRateDesc = 'Acceptance Rate (Descending)',
+	FrequencyAsc = 'Frequency (Ascending)',
+	FrequencyDesc = 'Frequency (Descending)',
+}
+
+export enum CompanySortingStrategy {
+	Alphabetical = 'Alphabetical',
+	Popularity = 'Popularity',
+}
+
+export const urls = {
+	base: 'https://leetcode.com',
+	graphql: 'https://leetcode.com/graphql',
+	userGraphql: 'https://leetcode.com/graphql',
+	login: 'https://leetcode.com/accounts/login/',
+};
+
+export const defaultHeaders = {
+	cpp: `#include <bits/stdc++.h>
+using namespace std;
+
+`,
+	java: `import java.util.*;
+
+`,
+	python: `from typing import *
+
+`,
+	python3: `from typing import *
+
+`,
+};
+
+export const defaultFooters = {
+	cpp: ``,
+	java: ``,
+};
+
+export const LAST_30_DAYS = 'Last 30 Days';
+export const LAST_3_MONTHS = 'Last 3 Months';
+export const LAST_6_MONTHS = 'Last 6 Months';
+export const MORE_THAN_6_MONTHS = 'More Than 6 Months';
+export const ALL_TIME = 'All Time';

@@ -1,0 +1,830 @@
+{
+	"name": "vscode-leetcode",
+	"displayName": "Leetcode",
+	"description": "Solve LeetCode problems in VS Code with editable test cases, editorials, community solutions and submission history.",
+	"version": "2.2.0",
+	"author": "shironek0o",
+	"publisher": "shironek0o",
+	"license": "MIT",
+	"icon": "resources/LeetCode.png",
+	"engines": {
+		"vscode": "^1.93.0"
+	},
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/shironek0o/vscode-leetcode.git"
+	},
+	"homepage": "https://github.com/shironek0o/vscode-leetcode#readme",
+	"categories": [
+		"Other",
+		"Snippets",
+		"Education"
+	],
+	"keywords": [
+		"leetcode",
+		"algorithm",
+		"interview"
+	],
+	"preview": false,
+	"activationEvents": [
+		"workspaceContains:[0-9]*.*.cpp"
+	],
+	"main": "./out/src/extension",
+	"contributes": {
+		"commands": [
+			{
+				"command": "leetnotion.deleteCache",
+				"title": "Delete Cache",
+				"category": "Leetcode"
+			},
+			{
+				"command": "leetnotion.refreshData",
+				"title": "Refresh Problem Data",
+				"category": "Leetcode"
+			},
+			{
+				"command": "leetnotion.signin",
+				"title": "Sign In",
+				"category": "Leetcode",
+				"icon": "$(sign-in)"
+			},
+			{
+				"command": "leetnotion.signout",
+				"title": "Sign Out",
+				"category": "Leetcode"
+			},
+			{
+				"command": "leetnotion.refreshExplorer",
+				"title": "Refresh",
+				"category": "Leetcode",
+				"icon": "$(refresh)"
+			},
+			{
+				"command": "leetnotion.syncLists",
+				"title": "Sync Lists",
+				"category": "Leetcode",
+				"icon": "$(sync)"
+			},
+			{
+				"command": "leetnotion.pickOne",
+				"title": "Pick One",
+				"category": "Leetcode"
+			},
+			{
+				"command": "leetnotion.showProblem",
+				"title": "Show Problem",
+				"category": "Leetcode"
+			},
+			{
+				"command": "leetnotion.previewProblem",
+				"title": "Preview Problem",
+				"category": "Leetcode"
+			},
+			{
+				"command": "leetnotion.searchProblem",
+				"title": "Search Problem",
+				"category": "Leetcode",
+				"icon": "$(search)"
+			},
+			{
+				"command": "leetnotion.showSolution",
+				"title": "Browse Solutions",
+				"category": "Leetcode"
+			},
+			{
+				"command": "leetnotion.cleanSolution",
+				"title": "Remove LeetCode Markers from Current File",
+				"category": "Leetcode"
+			},
+			{
+				"command": "leetnotion.testSolution",
+				"title": "Test in LeetCode",
+				"category": "Leetcode",
+				"icon": "$(play)"
+			},
+			{
+				"command": "leetnotion.submitSolution",
+				"title": "Submit to LeetCode",
+				"category": "Leetcode",
+				"icon": "$(cloud-upload)"
+			},
+			{
+				"command": "leetnotion.searchCompany",
+				"title": "Search Company",
+				"category": "Leetcode",
+				"icon": "$(search)"
+			},
+			{
+				"command": "leetnotion.searchList",
+				"title": "Search List",
+				"category": "Leetcode",
+				"icon": "$(search)"
+			},
+			{
+				"command": "leetnotion.searchTag",
+				"title": "Search Tag",
+				"category": "Leetcode",
+				"icon": "$(search)"
+			},
+			{
+				"command": "leetnotion.searchSheets",
+				"title": "Search Sheets",
+				"category": "Leetcode",
+				"icon": "$(search)"
+			},
+			{
+				"command": "leetnotion.searchContests",
+				"title": "Search Contests",
+				"category": "Leetcode",
+				"icon": "$(search)"
+			},
+			{
+				"command": "leetnotion.addFavorite",
+				"title": "Add to Favorite List",
+				"category": "Leetcode",
+				"icon": {
+					"light": "resources/light/like.png",
+					"dark": "resources/dark/like.png"
+				}
+			},
+			{
+				"command": "leetnotion.removeFavorite",
+				"title": "Remove from Favorite List",
+				"category": "Leetcode",
+				"icon": {
+					"light": "resources/light/dislike.png",
+					"dark": "resources/dark/dislike.png"
+				}
+			},
+			{
+				"command": "leetnotion.switchDefaultLanguage",
+				"title": "Switch Default Language",
+				"category": "Leetcode"
+			},
+			{
+				"command": "leetnotion.problems.sort",
+				"title": "Sort Problems",
+				"category": "Leetcode",
+				"icon": "$(sort-precedence)"
+			},
+			{
+				"command": "leetnotion.clearAllData",
+				"title": "Clear all data",
+				"category": "Leetcode"
+			},
+			{
+				"command": "leetnotion.createSession",
+				"title": "Create Session",
+				"category": "Leetcode"
+			},
+			{
+				"command": "leetnotion.switchSession",
+				"title": "Switch Session",
+				"category": "Leetcode"
+			},
+			{
+				"command": "leetnotion.deleteSession",
+				"title": "Delete Session",
+				"category": "Leetcode"
+			},
+			{
+				"command": "leetnotion.showSubmissions",
+				"title": "Show Submissions",
+				"category": "Leetcode",
+				"icon": "$(history)"
+			}
+		],
+		"viewsContainers": {
+			"activitybar": [
+				{
+					"id": "leetnotion",
+					"title": "Leetcode",
+					"icon": "resources/LeetCode.svg"
+				}
+			]
+		},
+		"views": {
+			"leetnotion": [
+				{
+					"id": "leetnotionExplorer",
+					"name": "Problems"
+				}
+			]
+		},
+		"menus": {
+			"view/title": [
+				{
+					"command": "leetnotion.signin",
+					"when": "view == leetnotionExplorer",
+					"group": "navigation@1"
+				},
+				{
+					"command": "leetnotion.searchProblem",
+					"when": "view == leetnotionExplorer",
+					"group": "navigation@2"
+				},
+				{
+					"command": "leetnotion.refreshExplorer",
+					"when": "view == leetnotionExplorer",
+					"group": "navigation@3"
+				},
+				{
+					"command": "leetnotion.signout",
+					"when": "view == leetnotionExplorer",
+					"group": "overflow@1"
+				},
+				{
+					"command": "leetnotion.pickOne",
+					"when": "view == leetnotionExplorer",
+					"group": "overflow@2"
+				},
+				{
+					"command": "leetnotion.problems.sort",
+					"when": "view == leetnotionExplorer",
+					"group": "overflow@3"
+				},
+				{
+					"command": "leetnotion.syncLists",
+					"when": "view == leetnotionExplorer",
+					"group": "overflow@4"
+				}
+			],
+			"view/item/context": [
+				{
+					"command": "leetnotion.previewProblem",
+					"when": "view == leetnotionExplorer && viewItem =~ /problem*/",
+					"group": "leetnotion@1"
+				},
+				{
+					"command": "leetnotion.showProblem",
+					"when": "view == leetnotionExplorer && viewItem =~ /problem*/",
+					"group": "leetnotion@2"
+				},
+				{
+					"command": "leetnotion.showSolution",
+					"when": "view == leetnotionExplorer && viewItem =~ /problem*/",
+					"group": "leetnotion@3"
+				},
+				{
+					"command": "leetnotion.addFavorite",
+					"when": "view == leetnotionExplorer && viewItem == problem",
+					"group": "inline"
+				},
+				{
+					"command": "leetnotion.removeFavorite",
+					"when": "view == leetnotionExplorer && viewItem == problem-favorite",
+					"group": "inline"
+				},
+				{
+					"command": "leetnotion.searchCompany",
+					"when": "view == leetnotionExplorer && viewItem == company",
+					"group": "inline"
+				},
+				{
+					"command": "leetnotion.searchList",
+					"when": "view == leetnotionExplorer && viewItem == lists",
+					"group": "inline"
+				},
+				{
+					"command": "leetnotion.searchTag",
+					"when": "view == leetnotionExplorer && viewItem == tag",
+					"group": "inline"
+				},
+				{
+					"command": "leetnotion.searchSheets",
+					"when": "view == leetnotionExplorer && viewItem == sheets",
+					"group": "inline"
+				},
+				{
+					"command": "leetnotion.searchContests",
+					"when": "view == leetnotionExplorer && viewItem == contests",
+					"group": "inline"
+				},
+				{
+					"command": "leetnotion.showSubmissions",
+					"when": "view == leetnotionExplorer && viewItem =~ /problem*/",
+					"group": "leetnotion@4"
+				}
+			],
+			"commandPalette": [
+				{
+					"command": "leetnotion.showProblem",
+					"when": "never"
+				},
+				{
+					"command": "leetnotion.addFavorite",
+					"when": "never"
+				},
+				{
+					"command": "leetnotion.removeFavorite",
+					"when": "never"
+				}
+			],
+			"explorer/context": [
+				{
+					"command": "leetnotion.testSolution",
+					"when": "explorerResourceIsFolder == false",
+					"group": "leetnotion@1"
+				},
+				{
+					"command": "leetnotion.submitSolution",
+					"when": "explorerResourceIsFolder == false",
+					"group": "leetnotion@2"
+				}
+			],
+			"editor/context": [
+				{
+					"submenu": "leetnotion.editorAction"
+				}
+			],
+			"leetnotion.editorAction": [
+				{
+					"command": "leetnotion.testSolution",
+					"group": "leetnotion@1"
+				},
+				{
+					"command": "leetnotion.submitSolution",
+					"group": "leetnotion@2"
+				},
+				{
+					"command": "leetnotion.showSolution",
+					"group": "leetnotion@3"
+				},
+				{
+					"command": "leetnotion.previewProblem",
+					"group": "leetnotion@4"
+				},
+				{
+					"command": "leetnotion.showSubmissions",
+					"group": "leetnotion@5"
+				}
+			]
+		},
+		"submenus": [
+			{
+				"id": "leetnotion.editorAction",
+				"label": "Leetcode"
+			}
+		],
+		"configuration": [
+			{
+				"title": "Leetcode",
+				"properties": {
+					"leetnotion.onlyShowAlgorithmProblems": {
+						"type": "boolean",
+						"default": false,
+						"scope": "application",
+						"description": "Show only algorithm problems. When enabled, problems from other categories (Database, Shell, Concurrency, JavaScript, Pandas, etc.) are hidden."
+					},
+					"leetnotion.hideSolved": {
+						"type": "boolean",
+						"default": false,
+						"scope": "application",
+						"description": "Hide solved problems."
+					},
+					"leetnotion.hidePremium": {
+						"type": "boolean",
+						"default": false,
+						"scope": "application",
+						"description": "Hide premium (locked) problems."
+					},
+					"leetnotion.defaultLanguage": {
+						"type": "string",
+						"enum": [
+							"bash",
+							"c",
+							"cpp",
+							"csharp",
+							"golang",
+							"java",
+							"javascript",
+							"kotlin",
+							"mysql",
+							"php",
+							"python",
+							"python3",
+							"ruby",
+							"rust",
+							"scala",
+							"swift",
+							"typescript"
+						],
+						"scope": "application",
+						"description": "Default language for solving the problems."
+					},
+					"leetnotion.showDescription": {
+						"type": "string",
+						"default": "In Webview",
+						"enum": [
+							"In Webview",
+							"In File Comment",
+							"Both",
+							"None"
+						],
+						"enumDescriptions": [
+							"Show the problem description in a new webview window",
+							"Show the problem description in the file's comment"
+						],
+						"scope": "application",
+						"description": "Specify where to show the description."
+					},
+					"leetnotion.showCommentDescription": {
+						"type": "boolean",
+						"default": false,
+						"scope": "application",
+						"description": "[Deprecated] Include problem description in comments.",
+						"deprecationMessage": "This setting will be deprecated in 0.17.0, please use 'leetnotion.showDescription' instead"
+					},
+					"leetnotion.hint.setDefaultLanguage": {
+						"type": "boolean",
+						"default": true,
+						"scope": "application",
+						"description": "Show a hint to set the default language."
+					},
+					"leetnotion.hint.configWebviewMarkdown": {
+						"type": "boolean",
+						"default": true,
+						"scope": "application",
+						"description": "Show a hint to change webview appearance through markdown config."
+					},
+					"leetnotion.hint.commentDescription": {
+						"type": "boolean",
+						"default": true,
+						"scope": "application",
+						"description": "Show a hint to enable comment description in solution code file."
+					},
+					"leetnotion.hint.commandShortcut": {
+						"type": "boolean",
+						"default": true,
+						"scope": "application",
+						"description": "Show a hint to configure commands key binding."
+					},
+					"leetnotion.workspaceFolder": {
+						"type": "string",
+						"scope": "application",
+						"description": "The path of the workspace folder to store the problem files.",
+						"default": ""
+					},
+					"leetnotion.filePath": {
+						"type": "object",
+						"scope": "application",
+						"description": "The output folder and filename to save the problem files.",
+						"properties": {
+							"default": {
+								"type": "object",
+								"properties": {
+									"folder": {
+										"type": "string",
+										"examples": [
+											"src"
+										]
+									},
+									"filename": {
+										"type": "string",
+										"examples": [
+											"${camelCaseName}.${ext}",
+											"${PascalCaseName}.${ext}",
+											"${id}-${kebab-case-name}.${ext}",
+											"${id}_${snake_case_name}.${ext}"
+										]
+									}
+								},
+								"required": [
+									"folder",
+									"filename"
+								]
+							},
+							"bash": {
+								"type": "object",
+								"properties": {
+									"folder": {
+										"type": "string"
+									},
+									"filename": {
+										"type": "string"
+									}
+								},
+								"minProperties": 1
+							},
+							"c": {
+								"type": "object",
+								"properties": {
+									"folder": {
+										"type": "string"
+									},
+									"filename": {
+										"type": "string"
+									}
+								},
+								"minProperties": 1
+							},
+							"cpp": {
+								"type": "object",
+								"properties": {
+									"folder": {
+										"type": "string"
+									},
+									"filename": {
+										"type": "string"
+									}
+								},
+								"minProperties": 1
+							},
+							"csharp": {
+								"type": "object",
+								"properties": {
+									"folder": {
+										"type": "string"
+									},
+									"filename": {
+										"type": "string"
+									}
+								},
+								"minProperties": 1
+							},
+							"golang": {
+								"type": "object",
+								"properties": {
+									"folder": {
+										"type": "string"
+									},
+									"filename": {
+										"type": "string"
+									}
+								},
+								"minProperties": 1
+							},
+							"java": {
+								"type": "object",
+								"properties": {
+									"folder": {
+										"type": "string"
+									},
+									"filename": {
+										"type": "string"
+									}
+								},
+								"minProperties": 1
+							},
+							"javascript": {
+								"type": "object",
+								"properties": {
+									"folder": {
+										"type": "string"
+									},
+									"filename": {
+										"type": "string"
+									}
+								},
+								"minProperties": 1
+							},
+							"kotlin": {
+								"type": "object",
+								"properties": {
+									"folder": {
+										"type": "string"
+									},
+									"filename": {
+										"type": "string"
+									}
+								},
+								"minProperties": 1
+							},
+							"mysql": {
+								"type": "object",
+								"properties": {
+									"folder": {
+										"type": "string"
+									},
+									"filename": {
+										"type": "string"
+									}
+								},
+								"minProperties": 1
+							},
+							"php": {
+								"type": "object",
+								"properties": {
+									"folder": {
+										"type": "string"
+									},
+									"filename": {
+										"type": "string"
+									}
+								},
+								"minProperties": 1
+							},
+							"python": {
+								"type": "object",
+								"properties": {
+									"folder": {
+										"type": "string"
+									},
+									"filename": {
+										"type": "string"
+									}
+								},
+								"minProperties": 1
+							},
+							"python3": {
+								"type": "object",
+								"properties": {
+									"folder": {
+										"type": "string"
+									},
+									"filename": {
+										"type": "string"
+									}
+								},
+								"minProperties": 1
+							},
+							"ruby": {
+								"type": "object",
+								"properties": {
+									"folder": {
+										"type": "string"
+									},
+									"filename": {
+										"type": "string"
+									}
+								},
+								"minProperties": 1
+							},
+							"rust": {
+								"type": "object",
+								"properties": {
+									"folder": {
+										"type": "string"
+									},
+									"filename": {
+										"type": "string"
+									}
+								},
+								"minProperties": 1
+							},
+							"scala": {
+								"type": "object",
+								"properties": {
+									"folder": {
+										"type": "string"
+									},
+									"filename": {
+										"type": "string"
+									}
+								},
+								"minProperties": 1
+							},
+							"swift": {
+								"type": "object",
+								"properties": {
+									"folder": {
+										"type": "string"
+									},
+									"filename": {
+										"type": "string"
+									}
+								},
+								"minProperties": 1
+							}
+						},
+						"additionalProperties": {
+							"type": "object",
+							"properties": {
+								"folder": {
+									"type": "string"
+								},
+								"filename": {
+									"type": "string"
+								}
+							},
+							"minProperties": 1
+						},
+						"default": {
+							"default": {
+								"folder": "",
+								"filename": "${id}.${kebab-case-name}.${ext}"
+							}
+						}
+					},
+					"leetnotion.enableStatusBar": {
+						"type": "boolean",
+						"default": true,
+						"scope": "application",
+						"description": "Show the LeetCode status bar or not."
+					},
+					"leetnotion.editor.shortcuts": {
+						"type": "array",
+						"default": [],
+						"scope": "application",
+						"items": {
+							"type": "string",
+							"enum": [
+								"star",
+								"solution",
+								"description"
+							],
+							"enumDescriptions": [
+								"Star or unstar the current problem.",
+								"Browse solutions for the current problem.",
+								"Show the problem description page."
+							]
+						},
+						"description": "Optional CodeLens links. Run and Submit are in the test panel."
+					},
+					"leetnotion.enableSideMode": {
+						"type": "boolean",
+						"default": true,
+						"scope": "application",
+						"description": "Determine whether to group all webview pages into the second editor column when solving problems."
+					},
+					"leetnotion.colorizeProblems": {
+						"type": "boolean",
+						"default": true,
+						"scope": "application",
+						"description": "Add difficulty badge and colorize problems files in explorer tree."
+					},
+					"leetnotion.showFolderEmojis": {
+						"type": "boolean",
+						"default": true,
+						"scope": "application",
+						"description": "Show emoji badges on folders when all problems in the folder are completed."
+					},
+					"leetnotion.problems.sortStrategy": {
+						"type": "string",
+						"default": "None",
+						"scope": "application",
+						"enum": [
+							"None",
+							"Acceptance Rate (Ascending)",
+							"Acceptance Rate (Descending)"
+						],
+						"description": "Sorting strategy for problems list."
+					},
+					"leetnotion.companies.sortStrategy": {
+						"type": "string",
+						"default": "Popularity",
+						"scope": "application",
+						"enum": [
+							"Alphabetical",
+							"Popularity"
+						],
+						"description": "Sorting strategy for companies."
+					},
+					"leetnotion.language.header": {
+						"type": "object",
+						"scope": "application",
+						"description": "A custom header added to each solution file for the selected language."
+					},
+					"leetnotion.language.footer": {
+						"type": "object",
+						"scope": "application",
+						"description": "A custom footer added to each solution file for the selected language."
+					},
+					"leetnotion.enableAIFeatures": {
+						"type": "boolean",
+						"default": true,
+						"scope": "application",
+						"description": "Enable AI-powered features using GitHub Copilot (solution analysis, debugging help, complexity analysis, etc.)."
+					}
+				}
+			}
+		]
+	},
+	"scripts": {
+		"vscode:prepublish": "pnpm run compile",
+		"compile": "node ./esbuild.js",
+		"watch": "tsc -watch -p ./",
+		"lint": "eslint src/**/*.ts",
+		"test": "tsx --test test/*.test.ts",
+		"generate-static-data": "tsx scripts/generate-static-data.ts",
+		"build": "vsce package --no-dependencies",
+		"vs-publish": "vsce publish"
+	},
+	"devDependencies": {
+		"@types/fs-extra": "^11.0.4",
+		"@types/he": "^1.2.3",
+		"@types/lodash": "^4.17.25",
+		"@types/markdown-it": "14.2.0",
+		"@types/mocha": "^10.0.10",
+		"@types/node": "^26.6.2",
+		"@types/require-from-string": "^1.2.3",
+		"@types/vscode": "^1.93.0",
+		"@typescript-eslint/eslint-plugin": "^8.70.1",
+		"@typescript-eslint/parser": "^8.70.1",
+		"@vscode/vsce": "^4.0.0",
+		"esbuild": "^0.28.2",
+		"eslint": "^10.11.0",
+		"prettier-plugin-organize-imports": "^4.3.0",
+		"tsx": "^4.23.1",
+		"typescript": "^6.0.3"
+	},
+	"dependencies": {
+		"@leetnotion/leetcode-api": "^3.0.2",
+		"axios": "^1.20.0",
+		"fs-extra": "^11.4.1",
+		"he": "^1.2.0",
+		"highlight.js": "^11.12.0",
+		"lodash": "^4.18.1",
+		"markdown-it": "^15.0.2"
+	}
+}
