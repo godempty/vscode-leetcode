@@ -340,7 +340,9 @@ export function setupPages(main, config, send, request, setReading) {
 			body.append(element('h3', null, label), element('pre', 'diagnostic', str));
 		}
 		if (item.code != null) {
-			const code = element('pre', '', item.code);
+			const code = element('pre');
+			if (item.highlighted) code.innerHTML = item.highlighted;
+			else code.textContent = item.code;
 			body.append(code);
 			addCodeTools(code, element('span', null, languageName(item.lang) || 'Code'));
 		}

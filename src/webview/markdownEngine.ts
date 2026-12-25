@@ -41,6 +41,10 @@ class MarkdownEngine implements vscode.Disposable {
 		return this.engine.render(md, env);
 	}
 
+	public highlightCode(code: string, lang: string): string {
+		return this.engine.options.highlight?.(code, lang, '') || this.engine.utils.escapeHtml(code);
+	}
+
 	public renderArticle(content: string): string {
 		// Community articles may have a second layer of JSON string escaping.
 		if (!content.includes('\n') && content.includes('\\n')) {

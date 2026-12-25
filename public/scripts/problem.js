@@ -300,7 +300,7 @@ import { setupPages } from './pages.js';
 	}
 
 	function renderResult() {
-		showStatus(result.state, result.ok ? 'passed' : 'failed');
+		showStatus(result.ok ? 'Tests passed' : result.state, result.ok ? 'passed' : 'failed');
 		if (result.runtime) {
 			const runtime = document.createElement('small');
 			runtime.textContent = 'Runtime: ' + result.runtime;
@@ -491,5 +491,7 @@ import { setupPages } from './pages.js';
 	showTab(false);
 	collapse(collapsed);
 	if (main && !byId('description').hidden) main.scrollTop = saved.scroll || 0;
-	send('ready');
+	// VS Code keeps the previous iframe visible while the new document is loading.
+	// Start accepting Run requests once the replacement can receive messages.
+	window.addEventListener('load', () => requestAnimationFrame(() => send('ready')), { once: true });
 })();

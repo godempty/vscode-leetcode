@@ -2,7 +2,7 @@
 	"name": "vscode-leetcode",
 	"displayName": "Leetcode",
 	"description": "Solve LeetCode problems in VS Code with editable test cases, editorials, community solutions and submission history.",
-	"version": "2.2.0",
+	"version": "2.2.1",
 	"author": "shironek0o",
 	"publisher": "shironek0o",
 	"license": "MIT",
@@ -78,7 +78,8 @@
 			{
 				"command": "leetnotion.previewProblem",
 				"title": "Preview Problem",
-				"category": "Leetcode"
+				"category": "Leetcode",
+				"icon": "$(book)"
 			},
 			{
 				"command": "leetnotion.searchProblem",
@@ -357,6 +358,13 @@
 				{
 					"command": "leetnotion.showSubmissions",
 					"group": "leetnotion@5"
+				}
+			],
+			"editor/title": [
+				{
+					"command": "leetnotion.previewProblem",
+					"when": "resourceScheme == file && resourceFilename =~ /^[0-9]+\\.[a-z0-9-]+\\.[a-z0-9]+$/",
+					"group": "navigation@2"
 				}
 			]
 		},

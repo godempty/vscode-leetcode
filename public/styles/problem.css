@@ -117,7 +117,7 @@ button.primary:hover:not(:disabled) {
 }
 .actions {
 	display: flex;
-	gap: 5px;
+	gap: 8px;
 	margin-left: auto;
 	flex: none;
 }
@@ -476,7 +476,7 @@ details button {
 #console {
 	display: flex;
 	flex-direction: column;
-	height: clamp(293px, 45vh, 380px);
+	height: clamp(293px, 45vh, 435px);
 	min-height: min(230px, 45vh);
 	max-height: 80vh;
 	border-radius: 8px 8px 0 0;

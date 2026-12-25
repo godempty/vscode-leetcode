@@ -100,7 +100,7 @@ class LeetCodePreviewProvider extends LeetCodeWebview {
 	protected getWebviewOption(): ILeetCodeWebviewOption {
 		const { sideMode, testsOnly } = this.options;
 		return {
-			title: testsOnly ? 'Test Cases' : sideMode ? 'Description' : `${this.node.name}: Preview`,
+			title: testsOnly ? 'Test Cases' : sideMode ? this.node.name : `${this.node.name}: Preview`,
 			viewColumn: sideMode ? ViewColumn.Two : ViewColumn.One,
 			preserveFocus: sideMode,
 		};
@@ -118,6 +118,7 @@ class LeetCodePreviewProvider extends LeetCodeWebview {
 		this.lastSubmission = undefined;
 		this.ready = false;
 		this.running = false;
+		this.submitting = false;
 		this.lastRun = undefined;
 		this.viewId = randomUUID();
 		const data = {
@@ -229,7 +230,7 @@ class LeetCodePreviewProvider extends LeetCodeWebview {
 						this.node.slug,
 					);
 				} finally {
-					this.submitting = false;
+					if (viewId === this.viewId) this.submitting = false;
 					this.panel?.webview.postMessage({ command: 'submitDone', viewId });
 				}
 				break;
@@ -331,7 +332,7 @@ class LeetCodePreviewProvider extends LeetCodeWebview {
 		this.panel.webview.postMessage({
 			command: 'submitted',
 			viewId: this.viewId,
-			detail: submissionResult(result, code),
+			detail: highlightedSubmission(submissionResult(result, code)),
 		});
 		return true;
 	}
@@ -356,6 +357,11 @@ class LeetCodePreviewProvider extends LeetCodeWebview {
 								? markdownEngine.renderArticle(article.content)
 								: '',
 					},
+				});
+			} else if ('detail' in page) {
+				this.panel?.webview.postMessage({
+					...response,
+					detail: highlightedSubmission(page.detail),
 				});
 			} else {
 				this.panel?.webview.postMessage({ ...response, ...page });
@@ -400,6 +406,13 @@ class LeetCodePreviewProvider extends LeetCodeWebview {
 
 function icon(path: string): string {
 	return `<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="${path}"/></svg>`;
+}
+
+function highlightedSubmission(detail: { lang: string; code?: string }) {
+	return {
+		...detail,
+		highlighted: detail.code ? markdownEngine.highlightCode(detail.code, detail.lang) : undefined,
+	};
 }
 
 function renderDescription(q: QuestionDetailQuestion, node: IProblem) {
