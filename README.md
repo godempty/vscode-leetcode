@@ -39,7 +39,7 @@ You’ll need VS Code 1.93 or later on a Linux desktop, Zen or Firefox, and Pyth
 1. **Open a problem.** Run `Leetcode: Search Problem` or pick a problem under **Problems** and click **Code Now**. To reopen the statement from a solution file, click the book icon in the editor toolbar.
 2. **Run test cases.** Edit individual parameters in **Testcase**, paste raw input in **Source** or **Import** a text file. Click **Run** or press `Ctrl+Enter` in the panel. If a case fails, compare **Output** with **Expected**.
 3. **Submit and review.** Click **Submit** to send your code to LeetCode. Open **Submissions** to compare runtime, memory and source code across attempts.
-4. **Read solutions.** Open **Editorial** for the official explanation or filter community **Solutions** by language. Article access depends on your LeetCode account.
+4. **Read solutions.** Open **Editorial** for the official explanation. **Solutions** shows public posts from LeetCode China by default. Use the source menu to switch to LeetCode.com. You can search by keyword, filter by language and read typeset math. The code toolbar lets you change the font size, wrap lines and copy the original code.
 
 <details>
 <summary>Example submission with sample judge data</summary>

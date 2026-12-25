@@ -6,6 +6,7 @@ import * as vscode from 'vscode';
 import { globalState } from '../globalState';
 import { leetCodeChannel } from '../leetCodeChannel';
 import { isWindows } from '../utils/osUtils';
+import { articleMath } from './articleMath';
 
 class MarkdownEngine implements vscode.Disposable {
 	private engine!: MarkdownIt.MarkdownIt;
@@ -45,7 +46,7 @@ class MarkdownEngine implements vscode.Disposable {
 		return this.engine.options.highlight?.(code, lang, '') || this.engine.utils.escapeHtml(code);
 	}
 
-	public renderArticle(content: string): string {
+	public renderArticle(content: string, host = 'https://leetcode.com'): string {
 		// Community articles may have a second layer of JSON string escaping.
 		if (!content.includes('\n') && content.includes('\\n')) {
 			try {
@@ -56,11 +57,12 @@ class MarkdownEngine implements vscode.Disposable {
 		}
 		const markdown = content
 			.replace(/^\[TOC\]\s*/i, '')
+			.replace(/^#{1,6} [^\n]*视频题解\s+!\[[^\n\]]+\.mp4\]\([a-f\d-]+\)\s*/i, '')
 			.replace(/^## Video Solution\s*(?:---\s*)?(?=<lcvideo>)/im, '')
 			.replace(/<!--[^]*?-->|<lcvideo[^>]*>[^]*?<\/lcvideo>|<iframe[^>]*>[^]*?<\/iframe>/gi, '')
 			.replace(/<div>(?:&nbsp;|\s)*<\/div>/gi, '')
 			.replace(/^\s*## Solution Article\s*---\s*/i, '');
-		return this.render(markdown, { host: 'https://leetcode.com' });
+		return this.render(markdown, { host, article: true });
 	}
 
 	public getStyles(webview: vscode.Webview): string {
@@ -89,9 +91,11 @@ class MarkdownEngine implements vscode.Disposable {
 			function renderMath(root) {
 				if (window.renderMathInElement) {
 					renderMathInElement(root, {
+						ignoredClasses: ['tex', 'katex'],
 						delimiters: [
 							{ left: "$$$$$$", right: "$$$$$$", display: true },
 							{ left: "$$$", right: "$$$", display: false },
+							{ left: "$$", right: "$$", display: true },
 							{ left: "\\\\[", right: "\\\\]", display: true },
 							{ left: "\\\\(", right: "\\\\)", display: false },
 							{ left: "$", right: "$", display: false },
@@ -175,6 +179,7 @@ class MarkdownEngine implements vscode.Disposable {
 			},
 		});
 
+		articleMath(md);
 		this.addCodeBlockHighlight(md);
 		this.addImageUrlCompletion(md);
 		this.addLinkValidator(md);
@@ -205,7 +210,7 @@ class MarkdownEngine implements vscode.Disposable {
 		md.renderer.rules['image'] = (tokens, idx, options, env, self) => {
 			const src = tokens[idx].attrGet('src');
 			if (env?.host && typeof src === 'string' && src.startsWith('/')) {
-				tokens[idx].attrSet('src', `${env.host}${src}`);
+				tokens[idx].attrSet('src', (src.startsWith('//') ? 'https:' : env.host) + src);
 			}
 			return image(tokens, idx, options, env, self);
 		};

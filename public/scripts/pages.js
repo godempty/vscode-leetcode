@@ -26,7 +26,7 @@ function localTime(timestamp) {
 	});
 }
 
-export function setupPages(main, config, send, request, setReading) {
+export function setupPages(main, config, send, request, setReading, { state, save }) {
 	const description = document.getElementById('description');
 	const reader = document.getElementById('reader');
 	const tabs = document.querySelectorAll('header [data-page]');
@@ -85,11 +85,12 @@ export function setupPages(main, config, send, request, setReading) {
 				else list(view, page);
 			}
 			reader.replaceChildren(views.get(page));
+			updateCodeStyle();
 		}
 		main.scrollTop = scroll.get(page) || 0;
 	}
 
-	function detail(page, id, submitted) {
+	function detail(page, id, submitted, source) {
 		const parent = config.live ? 'description' : page === 'solution' ? 'solutions' : 'submissions';
 		const view = element('div', 'reader-page');
 		view.append(
@@ -110,7 +111,7 @@ export function setupPages(main, config, send, request, setReading) {
 		open(page);
 		if (submitted) submission(body, submitted, true);
 		else
-			load({ page, id: String(id) }, body, (data) =>
+			load({ page, id: String(id), source }, body, (data) =>
 				page === 'solution'
 					? article(body, data.article, false)
 					: submission(body, data.detail, false),
@@ -129,8 +130,16 @@ export function setupPages(main, config, send, request, setReading) {
 			[{ id: '', name: 'All languages' }, ...config.languages],
 			config.language,
 		);
+		const source = picker(
+			'Solutions source',
+			[
+				{ id: 'cn', name: '力扣中國站' },
+				{ id: 'global', name: 'LeetCode.com' },
+			],
+			'cn',
+		);
 		const sort = picker('Sort solutions', [
-			{ id: 'votes', name: 'Most votes' },
+			{ id: 'votes', name: 'Recommended' },
 			{ id: 'recent', name: 'Newest' },
 		]);
 		const search = element('input');
@@ -146,6 +155,7 @@ export function setupPages(main, config, send, request, setReading) {
 			const query = { page, offset };
 			if (community)
 				Object.assign(query, {
+					source: source.value,
 					language: language.value,
 					recent: sort.value === 'recent',
 					search: search.value.trim(),
@@ -174,7 +184,7 @@ export function setupPages(main, config, send, request, setReading) {
 				for (const item of items) {
 					const row = action(
 						'',
-						() => detail(community ? 'solution' : 'submission', item.id),
+						() => detail(community ? 'solution' : 'submission', item.id, undefined, query.source),
 						'entry',
 					);
 					if (community) {
@@ -213,7 +223,16 @@ export function setupPages(main, config, send, request, setReading) {
 				if (hasNext) more.append(action('Load more', next, 'text-action'));
 			});
 		}
-		head.append(title, action('↻ Refresh', reload));
+		head.append(title);
+		if (community) {
+			source.onchange = () => {
+				search.value = '';
+				sort.options[0].text = source.value === 'cn' ? 'Recommended' : 'Most votes';
+				reload();
+			};
+			head.append(source);
+		}
+		head.append(action('↻ Refresh', reload));
 		view.append(head);
 		if (community) {
 			filters.append(search, language, sort);
@@ -231,21 +250,129 @@ export function setupPages(main, config, send, request, setReading) {
 		reload();
 	}
 
-	function addCodeTools(pre, switches) {
-		const bar = element('div', 'code-bar');
-		const copy = action('Copy', () => {
-			const visible = bar.parentNode.querySelector('pre:not([hidden])');
-			send('copy', visible.textContent);
-			copy.textContent = 'Copied';
-			setTimeout(() => {
-				copy.textContent = 'Copy';
-			}, 1400);
-		});
-		bar.append(switches, copy);
+	// Use one row per source line so a wrapped continuation keeps its indent.
+	// Keep newlines and whitespace in the DOM so Copy gets the exact source.
+	function prepareCode(pre) {
+		const code = pre.querySelector('code');
+		if (!code || code.classList.contains('lined')) return;
+		const walker = document.createTreeWalker(code, NodeFilter.SHOW_TEXT);
+		const rows = document.createDocumentFragment();
+		let content;
+		let count = 0;
+		for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+			const parts = node.data.split('\n');
+			for (let i = 0; i < parts.length; i++) {
+				if (i) {
+					rows.append('\n');
+					content = null;
+				}
+				if (!content && (parts[i] || i < parts.length - 1)) {
+					const row = element('span', 'source-line');
+					row.dataset.line = ++count;
+					content = element('span', 'line-text');
+					row.append(content);
+					rows.append(row);
+					const indent = parts[i].match(/^[ \t]+/)?.[0];
+					if (indent) {
+						content.style.setProperty('--indent', indent.replace(/\t/g, '    ').length);
+						content.append(element('span', 'indent', indent));
+						parts[i] = parts[i].slice(indent.length);
+					}
+				}
+				if (!parts[i]) continue;
+				// Prefer breaking at argument boundaries before splitting an identifier.
+				let token = document.createDocumentFragment();
+				for (const part of parts[i].split(/(?<=[,(])/)) {
+					token.append(part);
+					if (/[,(]$/.test(part)) token.append(element('wbr'));
+				}
+				// A highlight token (such as a block comment) may span several rows.
+				for (let owner = node.parentElement; owner !== code; owner = owner.parentElement) {
+					const span = owner.cloneNode(false);
+					span.append(token);
+					token = span;
+				}
+				content.append(token);
+			}
+		}
+		code.classList.add('lined');
+		if (count > 10) code.classList.add('numbered');
+		code.replaceChildren(rows);
+	}
+
+	const narrow = window.matchMedia('(max-width: 480px)');
+	narrow.addEventListener('change', updateCodeStyle);
+	const wraps = () => state.codeWrap ?? narrow.matches;
+	const baseSize = () =>
+		Math.max(
+			16,
+			parseFloat(getComputedStyle(reader).getPropertyValue('--vscode-editor-font-size')) || 16,
+		);
+	function updateCodeStyle() {
+		const size = state.codeSize ?? baseSize();
+		reader.style.setProperty('--code-size', size + 'px');
+		reader.classList.toggle('wrap-code', wraps());
+		for (const bar of reader.querySelectorAll('.code-bar')) {
+			bar.querySelector('.size-down').disabled = size <= 12;
+			bar.querySelector('.size-up').disabled = size >= Math.max(32, baseSize());
+			bar.querySelector('.size-reset').textContent = size;
+			bar.querySelector('.wrap').setAttribute('aria-pressed', wraps());
+		}
+	}
+
+	function addCodeTools(blocks, switches) {
 		const wrap = element('div', 'snippet');
-		pre.before(wrap);
-		wrap.append(bar, pre);
-		return wrap;
+		const bar = element('div', 'code-bar');
+		const adjust = (step) => {
+			state.codeSize = step ? (state.codeSize ?? baseSize()) + step : undefined;
+			updateCodeStyle();
+			save();
+		};
+		const control = (label, tooltip, handler, cls) => {
+			const button = action(label, handler, cls);
+			button.title = tooltip;
+			button.setAttribute('aria-label', tooltip);
+			return button;
+		};
+		const size = element('div', 'code-size');
+		size.append(
+			control('−', 'Decrease code font size', () => adjust(-1), 'size-down'),
+			control('', 'Reset to editor font size', () => adjust(0), 'size-reset'),
+			control('+', 'Increase code font size', () => adjust(1), 'size-up'),
+		);
+		const toggle = control(
+			'',
+			'Wrap lines',
+			() => {
+				state.codeWrap = !wraps();
+				updateCodeStyle();
+				save();
+			},
+			'wrap',
+		);
+		const copy = control(
+			'',
+			'Copy code',
+			() => {
+				send('copy', blocks.find((block) => !block.hidden).textContent);
+				copy.classList.add('copied');
+				copy.lastElementChild.textContent = 'Copied';
+				setTimeout(() => {
+					copy.classList.remove('copied');
+					copy.lastElementChild.textContent = 'Copy';
+				}, 1400);
+			},
+			'copy',
+		);
+		const icon = (path) =>
+			`<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="${path}"/></svg>`;
+		toggle.innerHTML = icon('M3 5h18M3 11h14a4 4 0 0 1 0 8h-4m3-3-3 3 3 3M3 17h4');
+		copy.innerHTML = icon('M9 9h12v12H9zM15 6V3H3v12h3') + '<span>Copy</span>';
+		for (const pre of blocks) pre.tabIndex = 0;
+		if (blocks.length === 1) prepareCode(blocks[0]);
+		bar.append(switches, size, toggle, copy);
+		blocks[0].before(wrap);
+		wrap.append(bar, ...blocks);
 	}
 
 	function article(body, doc, official) {
@@ -269,7 +396,13 @@ export function setupPages(main, config, send, request, setReading) {
 		// Only insert HTML produced by our Markdown renderer with raw HTML disabled.
 		text.innerHTML = doc.html;
 		body.append(text);
-		window.renderMath(text);
+		for (const math of text.querySelectorAll('.tex')) {
+			window.katex.render(math.textContent, math, {
+				displayMode: math.tagName === 'DIV',
+				throwOnError: false,
+				maxSize: 20,
+			});
+		}
 		const langOf = (pre) =>
 			pre?.querySelector('code')?.className.match(/language-([^ ]+)/)?.[1] || '';
 		for (const pre of text.querySelectorAll('pre')) {
@@ -282,9 +415,15 @@ export function setupPages(main, config, send, request, setReading) {
 				langs.push(langOf(next));
 				next = next.nextElementSibling;
 			}
-			const labels = langs.map((id) => languageName(id.toLowerCase()) || 'Code');
+			const labels = langs.map((lang) => {
+				const id = lang.toLowerCase();
+				if (id === 'py') return 'Python3';
+				if (id === 'c++') return 'C++';
+				if (id === 'go') return 'Go';
+				return languageName(id) || 'Code';
+			});
 			if (blocks.length === 1) {
-				addCodeTools(pre, element('span', null, labels[0]));
+				addCodeTools(blocks, element('span', null, labels[0]));
 				continue;
 			}
 			const preferred = languageName(config.language)?.toLowerCase();
@@ -297,14 +436,15 @@ export function setupPages(main, config, send, request, setReading) {
 				labels.map((name, i) => ({ id: String(i), name })),
 				String(selected),
 			);
-			const wrap = addCodeTools(pre, select);
-			wrap.append(...blocks.slice(1));
+			addCodeTools(blocks, select);
 			select.onchange = () =>
 				blocks.forEach((block, i) => {
 					block.hidden = i !== select.selectedIndex;
+					if (!block.hidden) prepareCode(block);
 				});
 			select.onchange();
 		}
+		updateCodeStyle();
 	}
 
 	function submission(body, item, latest) {
@@ -360,11 +500,14 @@ export function setupPages(main, config, send, request, setReading) {
 			body.append(element('h3', null, label), element('pre', 'diagnostic', str));
 		}
 		if (item.code != null) {
-			const code = element('pre');
+			const pre = element('pre');
+			const code = element('code');
 			if (item.highlighted) code.innerHTML = item.highlighted;
 			else code.textContent = item.code;
-			body.append(code);
-			addCodeTools(code, element('span', null, languageName(item.lang) || 'Code'));
+			pre.append(code);
+			body.append(pre);
+			addCodeTools([pre], element('span', null, languageName(item.lang) || 'Code'));
+			updateCodeStyle();
 		}
 	}
 
@@ -377,7 +520,7 @@ export function setupPages(main, config, send, request, setReading) {
 		if (!URL.canParse(href, 'https://leetcode.com/')) return event.preventDefault();
 		const url = new URL(href, 'https://leetcode.com/');
 		if (!['https:', 'http:'].includes(url.protocol)) return event.preventDefault();
-		if (!/(^|\.)leetcode\.com$/.test(url.hostname)) return;
+		if (!/(^|\.)leetcode\.(com|cn)$/.test(url.hostname)) return;
 		event.preventDefault();
 		const match = url.pathname.match(
 			/^\/problems\/([^/]+)(?:\/(editorial|solutions|submissions))?/,

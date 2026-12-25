@@ -490,6 +490,7 @@ import { setupPages } from './pages.js';
 				if (reading) descriptionCollapsed = collapsed;
 				collapse(reading || descriptionCollapsed);
 			},
+			{ state, save },
 		);
 	window.addEventListener('message', ({ data }) => {
 		if (data.viewId !== viewId) return;

@@ -390,6 +390,8 @@ class LeetCodePreviewProvider extends LeetCodeWebview {
 	private async loadPage(request: PageRequest): Promise<void> {
 		const viewId = this.viewId;
 		const response = { command: 'page', viewId, requestId: request.requestId };
+		const china =
+			request.source === 'cn' && (request.page === 'solution' || request.page === 'solutions');
 		try {
 			if (!leetcodeClient.isSignedIn) throw new Error('Sign in to LeetCode to continue.');
 			const page = await this.pages.load(leetcodeClient.leetcode, request);
@@ -400,11 +402,14 @@ class LeetCodePreviewProvider extends LeetCodeWebview {
 					...response,
 					article: article && {
 						title: article.title,
-						author: article.author?.userName,
+						author: article.author?.profile?.realName || article.author?.userName,
 						locked: article.canSee === false,
 						html:
 							article.canSee !== false && article.content
-								? markdownEngine.renderArticle(article.content)
+								? markdownEngine.renderArticle(
+										article.content,
+										china ? 'https://leetcode.cn' : 'https://leetcode.com',
+									)
 								: '',
 					},
 				});
@@ -420,7 +425,9 @@ class LeetCodePreviewProvider extends LeetCodeWebview {
 			await handleError(error, 'load ' + request.page, { showDialog: false });
 			this.panel?.webview.postMessage({
 				...response,
-				error: 'Could not load this page. Check your connection and sign-in, then retry.',
+				error: china
+					? 'Could not load this page from leetcode.cn. Retry or switch to LeetCode.com in Solutions.'
+					: 'Could not load this page. Check your connection and sign-in, then retry.',
 			});
 		}
 	}

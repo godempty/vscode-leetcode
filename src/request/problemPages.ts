@@ -1,4 +1,9 @@
-import type { JudgeResult, LeetCodeAdvanced } from '@leetnotion/leetcode-api';
+import {
+	CredentialCN,
+	type JudgeResult,
+	type LeetCodeAdvanced,
+	LeetCodeCN,
+} from '@leetnotion/leetcode-api';
 
 export type ProblemTab = 'description' | 'editorial' | 'solutions' | 'submissions';
 
@@ -7,6 +12,7 @@ export interface PageRequest {
 	page: Exclude<ProblemTab, 'description'> | 'solution' | 'submission';
 	id?: string;
 	language?: string;
+	source?: 'cn' | 'global';
 	recent?: boolean;
 	search?: string;
 	offset?: number;
@@ -22,12 +28,12 @@ interface Submission {
 }
 
 interface Article {
-	topicId: number;
+	topicId: number | string;
 	title: string;
-	author?: { userName: string };
+	author?: { userName: string; profile?: { realName?: string } };
 	hitCount: number;
 	reactions?: { count: number; reactionType: string }[];
-	tags?: { name: string }[];
+	tags?: { name: string; nameTranslated?: string }[];
 }
 
 const pageSize = 20;
@@ -50,6 +56,26 @@ const solutions = `query solutions($slug: String!, $tags: [String!], $search: St
 
 const solution = `query solution($id: ID!) {
 	ugcArticleSolutionArticle(topicId: $id) { title canSee content author { userName } }
+}`;
+
+// The Chinese site identifies a solution by its slug rather than a topic number.
+const chinaSolutions = `query chinaSolutions($slug: String!, $tags: [String!], $search: String, $order: SolutionArticleOrderBy, $offset: Int) {
+    ugcArticleSolutionArticles: questionSolutionArticles(questionSlug: $slug, tagSlugs: $tags, orderBy: $order,
+        userInput: $search, first: ${pageSize}, skip: $offset) {
+        totalNum
+        edges {
+            node {
+                topicId: slug title hitCount author { userName: username profile { realName } }
+                tags { name nameTranslated } reactions: reactionsV2 { reactionType count }
+            }
+        }
+    }
+}`;
+
+const chinaSolution = `query chinaSolution($id: String!) {
+    ugcArticleSolutionArticle: solutionArticle(slug: $id) {
+        title canSee content author { userName: username profile { realName } }
+    }
 }`;
 
 const submissions = `query submissions($slug: String!, $offset: Int!, $lastKey: String) {
@@ -98,12 +124,19 @@ export class ProblemPages {
 	private readonly history = new Map<string, Submission>();
 	private lastKey?: string;
 
-	constructor(private readonly slug: string) {}
+	constructor(
+		private readonly slug: string,
+		private china?: Pick<LeetCodeCN, 'graphql'>,
+	) {}
 
 	public async load(api: LeetCodeAdvanced, request: PageRequest) {
 		const { page, id, language, offset = 0 } = request;
+		const china = (page === 'solution' || page === 'solutions') && request.source === 'cn';
 		const query = async (text: string, variables: Record<string, unknown>) => {
-			const { data } = await api.graphql({ query: text, variables });
+			// Await anonymous initialization so a failed connection can be retried.
+			// Never send the signed-in .com session to .cn.
+			const client = china ? (this.china ??= new LeetCodeCN(await new CredentialCN().init())) : api;
+			const { data } = await client.graphql({ query: text, variables });
 			if (!data) throw new Error('No response from LeetCode.');
 			return data;
 		};
@@ -113,20 +146,30 @@ export class ProblemPages {
 					article: (await query(editorial, { slug: this.slug })).ugcArticleOfficialSolutionArticle,
 				};
 			case 'solutions': {
-				const { ugcArticleSolutionArticles: list } = await query(solutions, {
-					slug: this.slug,
-					offset,
-					search: request.search || '',
-					tags: language ? [language] : [],
-					order: request.recent ? 'MOST_RECENT' : 'MOST_VOTES',
-				});
+				const { ugcArticleSolutionArticles: list } = await query(
+					china ? chinaSolutions : solutions,
+					{
+						slug: this.slug,
+						offset,
+						search: request.search || '',
+						tags: language ? [language] : [],
+						order: china
+							? request.recent
+								? 'NEWEST_TO_OLDEST'
+								: undefined
+							: request.recent
+								? 'MOST_RECENT'
+								: 'MOST_VOTES',
+					},
+				);
+				if (!Array.isArray(list?.edges)) throw new Error('Could not load solutions.');
 				const items = list.edges.map(({ node }: { node: Article }) => {
-					this.topics.add(String(node.topicId));
+					this.topics.add((china ? 'cn:' : 'global:') + node.topicId);
 					return {
 						id: node.topicId,
 						title: node.title,
-						author: node.author?.userName,
-						tags: node.tags?.map((tag) => tag.name) ?? [],
+						author: node.author?.profile?.realName || node.author?.userName,
+						tags: node.tags?.map((tag) => tag.nameTranslated || tag.name) ?? [],
 						votes: node.reactions?.find((r) => r.reactionType === 'UPVOTE')?.count ?? 0,
 						views: node.hitCount,
 					};
@@ -134,8 +177,13 @@ export class ProblemPages {
 				return { items, hasNext: items.length > 0 && offset + items.length < list.totalNum };
 			}
 			case 'solution': {
-				if (!id || !this.topics.has(id)) throw new Error('Unknown solution.');
-				return { article: (await query(solution, { id })).ugcArticleSolutionArticle };
+				if (!id || !this.topics.has((china ? 'cn:' : 'global:') + id))
+					throw new Error('Unknown solution.');
+				const { ugcArticleSolutionArticle: article } = await query(
+					china ? chinaSolution : solution,
+					{ id },
+				);
+				return { article };
 			}
 			case 'submissions': {
 				const { submissionList: list } = await query(submissions, {

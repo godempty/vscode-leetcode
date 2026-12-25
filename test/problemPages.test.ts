@@ -1,4 +1,4 @@
-import type { JudgeResult, LeetCodeAdvanced } from '@leetnotion/leetcode-api';
+import { CredentialCN, type JudgeResult, type LeetCodeAdvanced } from '@leetnotion/leetcode-api';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ProblemPages, submissionResult } from '../src/request/problemPages';
@@ -124,4 +124,94 @@ test('the latest submission keeps the exact submitted snapshot and runtime error
 		submissionResult({ ...result, state: 'Accepted', ok: true, error: [] }, '').statusDisplay,
 		'Accepted',
 	);
+});
+
+test('Chinese solutions use a separate anonymous client, translated tags and source-scoped IDs', async () => {
+	const node = {
+		topicId: 'example-slug',
+		title: '解題筆記',
+		hitCount: 15,
+		author: { userName: 'example', profile: { realName: '範例' } },
+		tags: [
+			{ name: 'Array', nameTranslated: '数组' },
+			{ name: 'C++', nameTranslated: '' },
+		],
+		reactions: [{ reactionType: 'UPVOTE', count: 7 }],
+	};
+	const article = { title: node.title, canSee: true, content: '公式 $a+b$' };
+	const cn = stub(
+		{ ugcArticleSolutionArticles: { totalNum: 22, edges: [{ node }] } },
+		{ ugcArticleSolutionArticle: article },
+		{ ugcArticleSolutionArticles: { totalNum: 0, edges: [] } },
+	);
+	const global = stub(
+		{ ugcArticleOfficialSolutionArticle: article },
+		{ submissionList: { submissions: [], hasNext: false } },
+	);
+	const pages = new ProblemPages('two-sum', cn.api);
+	const req = { page: 'solution' as const, source: 'cn' as const, id: node.topicId, requestId: 1 };
+	await assert.rejects(pages.load(global.api, req), /Unknown solution/);
+	assert.equal(cn.variables.length, 0);
+	const result = await pages.load(global.api, {
+		page: 'solutions',
+		source: 'cn',
+		requestId: 2,
+		language: 'cpp',
+		offset: 20,
+		search: '前綴',
+		recent: true,
+	});
+	assert.deepEqual(result, {
+		items: [
+			{
+				id: node.topicId,
+				title: node.title,
+				author: '範例',
+				views: 15,
+				votes: 7,
+				tags: ['数组', 'C++'],
+			},
+		],
+		hasNext: true,
+	});
+	await assert.rejects(pages.load(global.api, { ...req, source: 'global' }), /Unknown solution/);
+	assert.deepEqual(await pages.load(global.api, req), { article });
+	assert.deepEqual(
+		await pages.load(global.api, { page: 'solutions', source: 'cn', requestId: 3 }),
+		{ items: [], hasNext: false },
+	);
+	assert.deepEqual(cn.variables, [
+		{ slug: 'two-sum', offset: 20, tags: ['cpp'], search: '前綴', order: 'NEWEST_TO_OLDEST' },
+		{ id: node.topicId },
+		{ slug: 'two-sum', offset: 0, tags: [], search: '', order: undefined },
+	]);
+	assert.equal(global.variables.length, 0);
+	await pages.load(global.api, { page: 'editorial', source: 'cn', requestId: 4 });
+	await pages.load(global.api, { page: 'submissions', source: 'cn', requestId: 5 });
+	assert.equal(global.variables.length, 2);
+	assert.equal(cn.variables.length, 3);
+});
+
+test('unavailable Chinese solutions do not retry on the signed-in site', async () => {
+	const cn = stub({ ugcArticleSolutionArticles: null });
+	const global = stub();
+	const pages = new ProblemPages('two-sum', cn.api);
+	await assert.rejects(
+		pages.load(global.api, { page: 'solutions', requestId: 1, source: 'cn' }),
+		/Could not load solutions/,
+	);
+	assert.equal(global.variables.length, 0);
+});
+
+test('the reader can retry a failed anonymous connection to China', async (t) => {
+	const init = t.mock.method(CredentialCN.prototype, 'init', async () => {
+		throw new Error('Offline');
+	});
+	const global = stub();
+	const pages = new ProblemPages('two-sum');
+	const request = { page: 'solutions' as const, source: 'cn' as const, requestId: 1 };
+	await assert.rejects(pages.load(global.api, request), /Offline/);
+	await assert.rejects(pages.load(global.api, request), /Offline/);
+	assert.equal(init.mock.callCount(), 2);
+	assert.equal(global.variables.length, 0);
 });

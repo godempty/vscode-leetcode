@@ -39,7 +39,7 @@
 1. **開題**　執行 `Leetcode: Search Problem`，或在側邊欄的 **Problems** 選題後按 **Code Now**。已有解答檔時，按編輯器右上角的書本圖示就能重開題目。
 2. **跑測資**　在 **Testcase** 修改各個參數，切到 **Source** 貼上原始輸入，或用 **Import** 匯入文字檔。按 **Run** 或在面板裡按 `Ctrl+Enter`，就能逐筆比對 **Output** 和 **Expected**。
 3. **提交解答**　按 **Submit** 送交 LeetCode 評測。到 **Submissions** 查看每次提交的程式碼、執行時間和記憶體用量。
-4. **閱讀題解**　在 **Editorial** 看官方解法，或到 **Solutions** 依程式語言篩選社群題解。可閱讀的文章依 LeetCode 帳號權限而定。
+4. **閱讀題解**　在 **Editorial** 看官方解法。**Solutions** 預設顯示力扣中國站的公開題解，可從上方選單切回 LeetCode.com。你可以用關鍵字搜尋、依程式語言篩選，並直接閱讀排版好的數學公式。程式碼上方的工具列可調整字級、切換自動換行或複製原始碼。
 
 <details>
 <summary>展開提交結果範例（使用模擬評測資料）</summary>
