@@ -14,8 +14,6 @@
 
 ![C++ editor next to the problem and three example runs](docs/imgs/workspace.png)
 
-The screenshots use [shironek0o’s C++ solution for Top K Frequent Elements](https://github.com/shironek0o/leetcode/blob/904f49e5de643b27cadb4aa16048f742086b85b0/347.top-k-frequent-elements.cpp). The three outputs come from a local run. The submission and performance figures are illustrative.
-
 ## Solve a problem
 
 1. Use **Leetcode: Search Problem** or choose a problem in the sidebar and press **Code Now**.
