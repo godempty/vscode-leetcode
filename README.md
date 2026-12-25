@@ -50,6 +50,23 @@ You’ll need VS Code 1.93 or later on a Linux desktop, Zen or Firefox, and Pyth
 
 New C++ files include `#include <bits/stdc++.h>` and `using namespace std;`. The extension recognizes names like `1.two-sum.cpp` without `@lc` comments. To clean an older file, run `Leetcode: Remove LeetCode Markers from Current File`. You can undo the edit.
 
+## Contests
+
+Click the trophy in **Problems** or run `Leetcode: Open Contest`. The list groups contests by status.
+
+| Status       | What you can do                                                                                                                                                 |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Live**     | Open a contest you registered for on LeetCode. Switch between questions with **Q1**–**Q4** and track the remaining time. Each submission asks for confirmation. |
+| **Upcoming** | Check the local start time or open the registration page. Questions become available when the contest starts.                                                   |
+| **Practice** | Reopen a past contest and use the regular LeetCode judge.                                                                                                       |
+
+C++ solutions go in `contests/<contest-slug>/Q1.<problem-slug>.cpp`. Opening a question again keeps your existing file.
+
+During a live contest, the extension hides hints, editorials, community solutions and its AI tools. IntelliSense and other extensions keep their settings. [LeetCode’s contest rules](https://leetcode.com/discuss/post/951105/) prohibit code generation tools and outside help.
+
+> [!WARNING]
+> Live **Run** and **Submit** are experimental. Live scoring hasn’t been verified. If a contest submission fails, the extension never retries it as a regular submission. The last version before contest support is [v2.2.1](https://github.com/shironek0o/vscode-leetcode/tree/v2.2.1).
+
 ## Settings
 
 | Setting                      | Example              | Purpose                   |

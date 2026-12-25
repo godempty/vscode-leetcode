@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import { explorerNodeManager } from '../explorer/explorerNodeManager';
+import { IProblem } from '../shared';
 import {
 	extractCode,
 	legacySolutionInfo,
@@ -13,7 +14,8 @@ export async function readSolution(filePath: string) {
 	const document = await vscode.workspace.openTextDocument(vscode.Uri.file(filePath));
 	const source = document.getText();
 	const info = solutionInfo(filePath, source);
-	const node = info && explorerNodeManager.getNodeById(info.id);
+	const node: IProblem | undefined =
+		info?.contestProblem ?? (info && explorerNodeManager.getNodeById(info.id));
 	if (!node?.slug || !node.questionId || !info?.lang) {
 		throw new Error('Could not identify the solution. Open the file from the Leetcode explorer.');
 	}
@@ -31,7 +33,7 @@ export async function cleanSolution(editor: vscode.TextEditor): Promise<void> {
 		return;
 	}
 	const range = new vscode.Range(document.positionAt(0), document.positionAt(source.length));
-	await rememberSolution(document.uri.fsPath, info);
+	await rememberSolution(document.uri.fsPath, solutionInfo(document.uri.fsPath, source) ?? info);
 	if (
 		document.getText() !== source ||
 		!(await editor.edit((edit) => edit.replace(range, removeLeetCodeMarkers(source))))

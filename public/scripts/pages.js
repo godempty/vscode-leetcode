@@ -56,14 +56,21 @@ export function setupPages(main, config, send, request, setReading) {
 	}
 
 	function open(page) {
+		if (config.live && page !== 'description' && !(page === 'submission' && views.has(page)))
+			return;
 		if (
 			!['description', 'editorial', 'solutions', 'submissions', 'solution', 'submission'].includes(
 				page,
 			)
 		)
 			return;
-		const section =
-			page === 'solution' ? 'solutions' : page === 'submission' ? 'submissions' : page;
+		const section = config.live
+			? page
+			: page === 'solution'
+				? 'solutions'
+				: page === 'submission'
+					? 'submissions'
+					: page;
 		scroll.set(current, main.scrollTop);
 		current = page;
 		for (const tab of tabs) tab.setAttribute('aria-pressed', String(tab.dataset.page === section));
@@ -83,11 +90,15 @@ export function setupPages(main, config, send, request, setReading) {
 	}
 
 	function detail(page, id, submitted) {
-		const parent = page === 'solution' ? 'solutions' : 'submissions';
+		const parent = config.live ? 'description' : page === 'solution' ? 'solutions' : 'submissions';
 		const view = element('div', 'reader-page');
 		view.append(
 			action(
-				parent === 'solutions' ? '← All solutions' : '← All submissions',
+				config.live
+					? '← Description'
+					: parent === 'solutions'
+						? '← All solutions'
+						: '← All submissions',
 				() => open(parent),
 				'back',
 			),
@@ -325,7 +336,16 @@ export function setupPages(main, config, send, request, setReading) {
 			stats.append(stat);
 		}
 		if (stats.children.length) body.append(stats);
-		if (latest) body.append(action('Full report', () => send('submissionReport'), 'text-action'));
+		if (config.live)
+			body.append(
+				element(
+					'small',
+					'byline',
+					'Contest submission #' + item.id + ' · Verify the official standings on LeetCode.',
+				),
+			);
+		if (latest && !config.live)
+			body.append(action('Full report', () => send('submissionReport'), 'text-action'));
 		const fields = [
 			['Compile error', item.compileError],
 			['Runtime error', item.runtimeError],
@@ -352,6 +372,7 @@ export function setupPages(main, config, send, request, setReading) {
 	main.addEventListener('click', (event) => {
 		const link = event.target.closest('a[href]');
 		if (!link) return;
+		if (config.live) return event.preventDefault();
 		const href = link.getAttribute('href');
 		if (!URL.canParse(href, 'https://leetcode.com/')) return event.preventDefault();
 		const url = new URL(href, 'https://leetcode.com/');
@@ -376,6 +397,7 @@ export function setupPages(main, config, send, request, setReading) {
 				done?.(data);
 			}
 			if (data.command === 'submitted') {
+				if (config.live) document.querySelector('header [data-page="submission"]').hidden = false;
 				views.delete('submissions');
 				scroll.delete('submissions');
 				detail('submission', data.detail.id, data.detail);

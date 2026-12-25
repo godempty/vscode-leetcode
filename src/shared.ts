@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import type { Contest } from './request/contest';
 
 export interface IQuickItemEx<T> extends vscode.QuickPickItem {
 	value: T;
@@ -75,6 +76,7 @@ export interface IProblem {
 	rating?: number;
 	problemIndex?: string;
 	contestName?: string;
+	contest?: Contest;
 }
 
 export interface ProblemRating {

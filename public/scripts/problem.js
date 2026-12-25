@@ -3,7 +3,8 @@ import { setupPages } from './pages.js';
 (() => {
 	const vscode = acquireVsCodeApi();
 	const config = JSON.parse(document.body.dataset.problem);
-	const { viewId, slug, names, input } = config;
+	const { viewId, names, input } = config;
+	const slug = config.contestSlug ? config.contestSlug + '/' + config.slug : config.slug;
 	const send = (command, value) => vscode.postMessage({ viewId, command, value });
 	const byId = (id) => document.getElementById(id);
 	const main = document.querySelector('main');
@@ -23,11 +24,38 @@ import { setupPages } from './pages.js';
 	let descriptionCollapsed = collapsed;
 	const busy = (button) => {
 		for (const action of [run, submit]) {
-			action.disabled = !!button;
+			action.disabled =
+				!!button ||
+				(config.live &&
+					(Date.now() >= config.endTime * 1000 ||
+						(action === run ? config.canRun : config.canSubmit) === false));
 			if (action === button) action.setAttribute('aria-busy', 'true');
 			else action.removeAttribute('aria-busy');
 		}
 	};
+	if (config.live) {
+		const clock = byId('countdown');
+		const tick = () => {
+			const seconds = Math.max(0, Math.ceil(config.endTime - Date.now() / 1000));
+			clock.textContent = seconds
+				? [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
+						.map((v) => String(v).padStart(2, '0'))
+						.join(':')
+				: 'Ended';
+			clock.classList.toggle('failed', seconds < 300);
+			if (seconds) setTimeout(tick, 1000);
+			else {
+				busy();
+				document.querySelector('.contest-mode').textContent = 'Closed';
+				document
+					.querySelectorAll('.contest-questions button')
+					.forEach((button) => (button.disabled = true));
+				byId('choose-contest').title = 'Contest ended. Reopen it for practice.';
+			}
+		};
+		busy();
+		tick();
+	}
 	let lastInput;
 	let result;
 	source.value = draft?.source ?? (input || Array(width).fill('').join('\n'));
@@ -306,9 +334,10 @@ import { setupPages } from './pages.js';
 			runtime.textContent = 'Runtime: ' + result.runtime;
 			byId('status').append(runtime);
 		}
-		byId('status').append(
-			button('Full result', 'Open full result in a separate tab', () => send('fullResult')),
-		);
+		if (!config.live)
+			byId('status').append(
+				button('Full result', 'Open full result in a separate tab', () => send('fullResult')),
+			);
 		const lines = lastInput.split('\n');
 		const count = width ? lines.length / width : 1;
 		const output = result.answer;
@@ -407,7 +436,12 @@ import { setupPages } from './pages.js';
 				details.open = true;
 				details.scrollIntoView({ block: 'start' });
 				details.querySelector('summary').focus({ preventScroll: true });
-			} else if (['tag', 'company', 'contest', 'question'].includes(command)) send(command, value);
+			} else if (
+				['tag', 'company', 'contest', 'question', 'chooseContest', 'contestQuestion'].includes(
+					command,
+				)
+			)
+				send(command, value);
 		};
 	});
 

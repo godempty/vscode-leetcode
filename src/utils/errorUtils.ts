@@ -1,4 +1,5 @@
 import { leetCodeChannel } from '../leetCodeChannel';
+import { ContestError } from '../request/contest';
 import { DialogType, promptForOpenOutputChannel } from './uiUtils';
 
 export interface HandleErrorOptions {
@@ -45,7 +46,9 @@ export async function handleError(
 
 	if (showDialog) {
 		await promptForOpenOutputChannel(
-			`Failed to ${context}. Please open the output channel for details.`,
+			error instanceof ContestError
+				? message
+				: `Failed to ${context}. Please open the output channel for details.`,
 			dialogType,
 		);
 	}

@@ -8,6 +8,7 @@ import { readSolution } from '../commands/solution';
 import { explorerNodeManager } from '../explorer/explorerNodeManager';
 import { globalState } from '../globalState';
 import { leetcodeClient } from '../leetCodeClient';
+import { liveQuestion } from '../request/contest';
 import { PageRequest, ProblemPages, ProblemTab, submissionResult } from '../request/problemPages';
 import { Category, IProblem, ProblemState } from '../shared';
 import { handleError } from '../utils/errorUtils';
@@ -44,8 +45,18 @@ class LeetCodePreviewProvider extends LeetCodeWebview {
 		return !!this.panel && this.options.sideMode;
 	}
 
+	private matches(node: IProblem): boolean {
+		return (
+			this.node?.slug === node.slug &&
+			this.node.contest?.slug === node.contest?.slug &&
+			this.node.contest?.live === node.contest?.live
+		);
+	}
+
 	public async getQuestion(node: IProblem): Promise<QuestionDetailQuestion> {
-		if (this.panel && this.node.slug === node.slug) return this.question;
+		if (this.panel && this.matches(node)) return this.question;
+		if (node.contest?.live)
+			return liveQuestion(leetcodeClient.leetcode, node.contest, node.slug, node.questionId);
 		const { question } = await leetcodeClient.leetcode.getQuestionDetailsByTitleSlug(node.slug);
 		if (!question.exampleTestcaseList?.length && question.enableRunCode) {
 			try {
@@ -70,7 +81,8 @@ class LeetCodePreviewProvider extends LeetCodeWebview {
 	}
 
 	public show(question: QuestionDetailQuestion, node: IProblem, options: PreviewOptions): void {
-		const reuse = this.node?.slug === node.slug && !!this.options.testsOnly === !!options.testsOnly;
+		if (node.contest?.live) options.page = 'description';
+		const reuse = this.matches(node) && !!this.options.testsOnly === !!options.testsOnly;
 		this.question = question;
 		this.node = node;
 		if (this.panel && reuse && this.options.filePath === options.filePath) {
@@ -125,6 +137,11 @@ class LeetCodePreviewProvider extends LeetCodeWebview {
 			viewId: this.viewId,
 			slug: node.slug,
 			page: this.options.page,
+			live: node.contest?.live,
+			endTime: node.contest?.live ? node.contest.startTime + node.contest.duration : undefined,
+			contestSlug: node.contest?.slug,
+			canRun: question.enableRunCode,
+			canSubmit: question.enableSubmit,
 			language: getWorkspaceConfiguration().get<string>('defaultLanguage'),
 			languages:
 				question.codeSnippets?.map(({ langSlug, lang }) => ({ id: langSlug, name: lang })) ?? [],
@@ -145,12 +162,17 @@ class LeetCodePreviewProvider extends LeetCodeWebview {
 		testsOnly
 			? `<header><strong>${escape(node.name)}</strong></header>`
 			: `
-	<header>
+    ${node.contest ? contestBar(node) : ''}
+	<header${node.contest?.live ? ' class="live-pages"' : ''}>
 		<div class="pages" role="group" aria-label="Problem pages">
 			${tab('description', 'Description', 'M5 3h14v18H5z M9 8h6 M9 12h6 M9 16h3')}
-			${tab('editorial', 'Editorial', 'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5Q17 3 12 6v14')}
+			${
+				node.contest?.live
+					? '<button data-page="submission" hidden>Latest result</button>'
+					: `${tab('editorial', 'Editorial', 'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5Q17 3 12 6v14')}
 			${tab('solutions', 'Solutions', 'M9 3h6 M10 3v7L4 20q0 1 2 1h12q2 0 2-1l-6-10V3 M8 14h8')}
-			${tab('submissions', 'Submissions', 'M3 5v5h5 M3 10a9 9 0 1 1 2 8 M12 7v5l3 2')}
+			${tab('submissions', 'Submissions', 'M3 5v5h5 M3 10a9 9 0 1 1 2 8 M12 7v5l3 2')}`
+			}
 		</div>
 		${filePath ? '' : '<button id="solve" class="primary">Code Now</button>'}
 	</header>
@@ -212,16 +234,44 @@ class LeetCodePreviewProvider extends LeetCodeWebview {
 		const { command, value, viewId } = message;
 		if (viewId !== this.viewId || !this.panel) return;
 		const { filePath } = this.options;
+		if (
+			this.node.contest?.live &&
+			['tag', 'company', 'contest', 'question', 'page', 'submissionReport', 'fullResult'].includes(
+				command,
+			)
+		)
+			return;
 		switch (command) {
 			case 'ready':
 				this.ready = true;
 				if (this.options.run) this.startRun();
 				break;
+			case 'contestQuestion': {
+				const event = this.node.contest;
+				if (
+					event &&
+					!this.running &&
+					!this.submitting &&
+					event.questions.some((q) => q.slug === value)
+				) {
+					await commands.executeCommand('leetnotion.openContest', event, value);
+				}
+				break;
+			}
+			case 'chooseContest':
+				if (this.node.contest) await commands.executeCommand('leetnotion.openContest');
+				break;
 			case 'page':
 				if (message.request && !this.options.testsOnly) await this.loadPage(message.request);
 				break;
 			case 'submit':
-				if (!filePath || this.submitting || this.running) return;
+				if (
+					!filePath ||
+					this.submitting ||
+					this.running ||
+					(this.node.contest?.live && this.question.enableSubmit === false)
+				)
+					return;
 				this.submitting = true;
 				try {
 					await commands.executeCommand(
@@ -381,9 +431,11 @@ class LeetCodePreviewProvider extends LeetCodeWebview {
 		try {
 			const { node, lang, code } = await readSolution(filePath);
 			if (viewId !== this.viewId) return;
-			if (node.slug !== this.node.slug) throw new Error('Reopen the solution for this problem.');
+			if (!this.matches(node)) throw new Error('Reopen the solution for this problem.');
+			if (node.contest?.live && this.question.enableRunCode === false)
+				throw new Error('Run is disabled for this contest problem.');
 			const result = testResult(
-				await leetcodeClient.testCode(node.slug, lang, node.questionId, code, input),
+				await leetcodeClient.testCode(node.slug, lang, node.questionId, code, input, node.contest),
 			);
 			if (viewId !== this.viewId) return;
 			this.lastRun = { result, input, code };
@@ -415,7 +467,29 @@ function highlightedSubmission(detail: { lang: string; code?: string }) {
 	};
 }
 
+function contestBar(node: IProblem): string {
+	const event = node.contest!;
+	const questions = event.questions
+		.map(
+			(q, i) => `
+        <button data-command="contestQuestion" data-value="${escape(q.slug)}" title="${escape(q.title)}" aria-pressed="${q.slug === node.slug}">Q${i + 1}</button>`,
+		)
+		.join('');
+	return `<div class="contest-bar">
+        <button id="choose-contest" data-command="chooseContest" title="Choose a contest">
+            ${icon('M7 3h10v5a5 5 0 0 1-10 0z M7 5H3v2a4 4 0 0 0 5 4 M17 5h4v2a4 4 0 0 1-5 4 M12 13v6 M7 21h10 M9 19h6')}
+            <span>${escape(event.title)}</span>
+        </button>
+        <strong class="contest-mode">${event.live ? 'Live' : 'Practice'}</strong>
+        ${event.live ? '<time id="countdown" aria-label="Time remaining"></time>' : ''}
+        <div class="contest-questions" role="group" aria-label="Contest problems">${questions}</div>
+    </div>`;
+}
+
 function renderDescription(q: QuestionDetailQuestion, node: IProblem) {
+	if (node.contest?.live) {
+		return `<div class="title-row"><h1>${escape(node.problemIndex || '')}. ${escape(q.title)}</h1></div><div id="statement">${q.content}</div>`;
+	}
 	const button = (command: string, value: string, label = escape(value)) =>
 		`<button data-command="${command}" data-value="${escape(value)}">${label}</button>`;
 	const details = (title: string, body: string) =>

@@ -2,7 +2,7 @@
 	"name": "vscode-leetcode",
 	"displayName": "Leetcode",
 	"description": "Solve LeetCode problems in VS Code with editable test cases, editorials, community solutions and submission history.",
-	"version": "2.2.1",
+	"version": "2.3.0",
 	"author": "shironek0o",
 	"publisher": "shironek0o",
 	"license": "MIT",
@@ -193,6 +193,12 @@
 				"title": "Show Submissions",
 				"category": "Leetcode",
 				"icon": "$(history)"
+			},
+			{
+				"command": "leetnotion.openContest",
+				"title": "Open Contest",
+				"category": "Leetcode",
+				"icon": "$(trophy)"
 			}
 		],
 		"viewsContainers": {
@@ -225,9 +231,14 @@
 					"group": "navigation@2"
 				},
 				{
-					"command": "leetnotion.refreshExplorer",
+					"command": "leetnotion.openContest",
 					"when": "view == leetnotionExplorer",
 					"group": "navigation@3"
+				},
+				{
+					"command": "leetnotion.refreshExplorer",
+					"when": "view == leetnotionExplorer",
+					"group": "navigation@4"
 				},
 				{
 					"command": "leetnotion.signout",
@@ -363,7 +374,7 @@
 			"editor/title": [
 				{
 					"command": "leetnotion.previewProblem",
-					"when": "resourceScheme == file && resourceFilename =~ /^[0-9]+\\.[a-z0-9-]+\\.[a-z0-9]+$/",
+					"when": "resourceScheme == file && resourceFilename =~ /^(?:[0-9]+|Q[0-9]+)\\.[a-z0-9-]+\\.[a-z0-9]+$/",
 					"group": "navigation@2"
 				}
 			]

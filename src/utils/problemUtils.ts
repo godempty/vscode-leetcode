@@ -1,5 +1,4 @@
 import type { QuestionDetailQuestion } from '@leetnotion/leetcode-api';
-import * as fse from 'fs-extra';
 import * as he from 'he';
 import * as _ from 'lodash';
 import * as path from 'path';
@@ -52,6 +51,7 @@ export function buildCodeTemplate(
 }
 
 interface SolutionInfo {
+	contestProblem?: IProblem;
 	id: string;
 	lang: string;
 }
@@ -69,10 +69,8 @@ export async function rememberSolution(filePath: string, info: SolutionInfo): Pr
 }
 
 export function knownSolution(filePath: string, content: string): SolutionInfo | undefined {
-	return (
-		legacySolutionInfo(content) ??
-		(globalState.get(`solution:${filePath}`) as SolutionInfo | undefined)
-	);
+	const saved = globalState.get(`solution:${filePath}`) as SolutionInfo | undefined;
+	return saved?.contestProblem ? saved : (legacySolutionInfo(content) ?? saved);
 }
 
 export function solutionInfo(filePath: string, content: string): SolutionInfo | undefined {
@@ -84,10 +82,6 @@ export function infoFromFileName(filePath: string): SolutionInfo | undefined {
 	const ext = path.extname(filePath).slice(1);
 	const lang = ext === 'py' ? 'python3' : [...langExt].find(([, value]) => value === ext)?.[0];
 	return id && lang ? { id, lang } : undefined;
-}
-
-export async function getNodeIdFromFile(filePath: string): Promise<string> {
-	return solutionInfo(filePath, await fse.readFile(filePath, 'utf8'))?.id || '';
 }
 
 export function removeLeetCodeMarkers(content: string): string {

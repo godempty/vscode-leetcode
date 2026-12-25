@@ -13,6 +13,8 @@ import _ from 'lodash';
 import * as vscode from 'vscode';
 import { globalState } from './globalState';
 import { leetCodeChannel } from './leetCodeChannel';
+import { Contest } from './request/contest';
+import { judgeContest } from './request/contestJudge';
 import { IProblem, ProblemRating, ProblemState } from './shared';
 import { ProblemRatingMap } from './types';
 import {
@@ -20,6 +22,7 @@ import {
 	getQuestionCompanyTags,
 	getQuestionTopicTags,
 } from './utils/dataUtils';
+import { LcAxios } from './utils/httpUtils';
 import { shouldShowOnlyAlgorithmProblems } from './utils/settingUtils';
 import { extractCookie } from './utils/toolUtils';
 import { DialogType, promptForOpenOutputChannel } from './utils/uiUtils';
@@ -285,12 +288,48 @@ class LeetcodeClient {
 		return problem.content || '';
 	}
 
+	private async contestJudge(
+		event: Contest,
+		slug: string,
+		lang: string,
+		questionId: number,
+		code: string,
+		input?: string,
+	) {
+		const cookie = globalState.getCookie();
+		if (!cookie) throw new Error('Sign in to LeetCode to enter a contest.');
+		const { csrf } = extractCookie(cookie);
+		const origin = 'https://leetcode.com';
+		return judgeContest(
+			this.leetcode,
+			event,
+			{ slug, lang, questionId, code, input },
+			async (path, referer, body) => {
+				const { data } = await LcAxios(
+					origin + path,
+					{
+						method: body ? 'POST' : 'GET',
+						headers: { origin, referer: origin + referer, 'x-csrftoken': csrf },
+						data: body,
+						timeout: 15000,
+						maxRedirects: 0,
+					},
+					cookie,
+				);
+				return data;
+			},
+		);
+	}
+
 	public async submitCode(
 		slug: string,
 		lang: string,
 		questionId: number,
 		typedCode: string,
+		contest?: Contest,
 	): Promise<JudgeResult> {
+		if (contest?.live)
+			return (await this.contestJudge(contest, slug, lang, questionId, typedCode))[0];
 		return this.withSessionRetry(() => this.cli.submitCode({ slug, lang, questionId, typedCode }));
 	}
 
@@ -300,7 +339,10 @@ class LeetcodeClient {
 		questionId: number,
 		typedCode: string,
 		dataInput: string,
+		contest?: Contest,
 	): Promise<JudgeResult[]> {
+		if (contest?.live)
+			return this.contestJudge(contest, slug, lang, questionId, typedCode, dataInput);
 		return this.withSessionRetry(() =>
 			this.cli.testCode({ slug, lang, questionId, typedCode, dataInput }),
 		);
