@@ -12,7 +12,6 @@ import * as _ from 'lodash';
 import * as path from 'path';
 import * as vscode from 'vscode';
 import { explorerNodeManager } from '../explorer/explorerNodeManager';
-import { LeetCodeNode } from '../explorer/LeetCodeNode';
 import { globalState } from '../globalState';
 import { leetCodeChannel } from '../leetCodeChannel';
 import type { ProblemTab } from '../request/problemPages';
@@ -22,9 +21,9 @@ import {
 	buildCodeTemplate,
 	genFileExt,
 	genFileName,
-	getNodeIdFromFile,
 	knownSolution,
 	rememberSolution,
+	solutionInfo,
 } from '../utils/problemUtils';
 import * as settingUtils from '../utils/settingUtils';
 import { getCodeFooter, getCodeHeader, IDescriptionConfiguration } from '../utils/settingUtils';
@@ -32,6 +31,7 @@ import { DialogOptions, openSettingsEditor, promptHintMessage } from '../utils/u
 import { selectWorkspaceFolder } from '../utils/workspaceUtils';
 import { leetCodePreviewProvider } from '../webview/leetCodePreviewProvider';
 import * as list from './list';
+
 export async function previewProblem(
 	input?: IProblem | vscode.Uri,
 	isSideMode: boolean = false,
@@ -46,18 +46,19 @@ export async function previewProblem(
 
 	if (input instanceof vscode.Uri) {
 		filePath = input.fsPath;
-		const id: string = await getNodeIdFromFile(filePath);
-		if (!id) {
+		const source = (await vscode.workspace.openTextDocument(input)).getText();
+		const info = solutionInfo(filePath, source);
+		if (!info?.id) {
 			vscode.window.showErrorMessage(`Failed to resolve the problem id from file: ${filePath}.`);
 			return;
 		}
-		const cachedNode: IProblem | undefined = explorerNodeManager.getNodeById(id);
+		const cachedNode = info.contestProblem ?? explorerNodeManager.getNodeById(info.id);
 		if (!cachedNode) {
-			vscode.window.showErrorMessage(`Failed to resolve the problem with id: ${id}.`);
+			vscode.window.showErrorMessage(`Failed to resolve the problem with id: ${info.id}.`);
 			return;
 		}
 		node = cachedNode;
-		// Move the preview page aside if it's triggered from Code Lens
+		// Keep the editor and the matching problem side by side.
 		isSideMode = true;
 	} else {
 		node = input;
@@ -97,7 +98,7 @@ export async function pickOne(): Promise<void> {
 	}
 }
 
-export async function showProblem(node?: LeetCodeNode): Promise<void> {
+export async function showProblem(node?: IProblem): Promise<void> {
 	if (!node) {
 		return;
 	}
@@ -243,6 +244,22 @@ async function fetchProblemLanguage(): Promise<string | undefined> {
 
 async function showProblemInternal(node: IProblem): Promise<void> {
 	try {
+		const contestQuestion = node.contest
+			? await leetCodePreviewProvider.getQuestion(node)
+			: undefined;
+		if (contestQuestion) {
+			if (
+				contestQuestion.titleSlug !== node.slug ||
+				Number(contestQuestion.questionId) !== node.questionId
+			) {
+				throw new Error('LeetCode returned a different contest problem.');
+			}
+			node = {
+				...node,
+				id: contestQuestion.questionFrontendId || node.id,
+				difficulty: contestQuestion.difficulty,
+			};
+		}
 		const isDatabaseLanguage = node.tags.indexOf('Database') >= 0;
 		let language: string | undefined;
 		if (isDatabaseLanguage) {
@@ -274,9 +291,16 @@ async function showProblemInternal(node: IProblem): Promise<void> {
 			)
 			.trim();
 
-		let finalPath: string = path.join(workspaceFolder, fileFolder, fileName);
+		let finalPath: string = node.contest
+			? path.join(
+					workspaceFolder,
+					'contests',
+					node.contest.slug,
+					`${node.problemIndex}.${node.slug}.${genFileExt(language)}`,
+				)
+			: path.join(workspaceFolder, fileFolder, fileName);
 
-		if (finalPath) {
+		if (finalPath && !node.contest) {
 			finalPath = await resolveRelativePath(finalPath, node, language);
 			if (!finalPath) {
 				leetCodeChannel.appendLine('Showing problem canceled by user.');
@@ -287,26 +311,42 @@ async function showProblemInternal(node: IProblem): Promise<void> {
 		const descriptionConfig: IDescriptionConfiguration = settingUtils.getDescriptionConfiguration();
 
 		if (!(await fse.pathExists(finalPath))) {
-			const question = await leetCodePreviewProvider.getQuestion(node);
-			const codeTemplate = buildCodeTemplate(question, language, descriptionConfig.showInComment);
+			const question = contestQuestion ?? (await leetCodePreviewProvider.getQuestion(node));
+			const codeTemplate = buildCodeTemplate(
+				question,
+				language,
+				!node.contest && descriptionConfig.showInComment,
+			);
 			const codeHeader: string = getCodeHeader(language);
 			const codeFooter: string = getCodeFooter(language);
 			await fse.outputFile(finalPath, codeHeader + codeTemplate + codeFooter, { flag: 'wx' });
 		} else {
 			const existing = knownSolution(finalPath, await fse.readFile(finalPath, 'utf8'));
-			if (existing && existing.id !== node.id) {
+			const previous = existing?.contestProblem;
+			const wrongProblem = previous
+				? previous.slug !== node.slug || previous.contest?.slug !== node.contest?.slug
+				: existing && existing.id !== node.id;
+			if (existing && wrongProblem) {
 				vscode.window.showErrorMessage(
 					`This path already belongs to problem ${existing.id}. Use a unique filename in leetnotion.filePath.`,
 				);
 				return;
 			}
 		}
-		await rememberSolution(finalPath, { id: node.id, lang: language });
+		await rememberSolution(finalPath, {
+			id: node.id,
+			lang: language,
+			contestProblem: node.contest ? node : undefined,
+		});
 		await vscode.window.showTextDocument(vscode.Uri.file(finalPath), {
 			preview: false,
 			viewColumn: vscode.ViewColumn.One,
 		});
 
+		if (contestQuestion) {
+			leetCodePreviewProvider.show(contestQuestion, node, { sideMode: true, filePath: finalPath });
+			return;
+		}
 		const promises: any[] = [
 			promptHintMessage(
 				'hint.commentDescription',

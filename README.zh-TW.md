@@ -50,6 +50,23 @@
 
 新建的 C++ 檔案會包含 `#include <bits/stdc++.h>` 和 `using namespace std;`。只要檔名像 `1.two-sum.cpp`，就能辨識題目，不需要 `@lc` 註解。要清理舊檔，執行 `Leetcode: Remove LeetCode Markers from Current File` 即可，這項編輯可以復原。
 
+## 比賽模式
+
+按 **Problems** 右上角的獎盃，或執行 `Leetcode: Open Contest`。場次會依狀態分成三組。
+
+| 狀態         | 可以做什麼                                                                                         |
+| ------------ | -------------------------------------------------------------------------------------------------- |
+| **Live**     | 開啟已在 LeetCode 報名的比賽，查看倒數計時，用 **Q1** 到 **Q4** 切換題目。每次提交前都會請你確認。 |
+| **Upcoming** | 查看當地開賽時間或前往報名。開賽後就能選題。                                                       |
+| **Practice** | 重新開啟已結束的比賽，用一般評測系統練習。                                                         |
+
+C++ 解答會存到 `contests/<contest-slug>/Q1.<problem-slug>.cpp`。切回同一題時會直接開啟原檔，不會覆寫程式碼。
+
+比賽進行中，擴充功能會隱藏提示、官方題解、社群解法和內建的 AI 工具，保留 IntelliSense 和其他擴充功能的設定。[LeetCode 比賽規則](https://leetcode.com/discuss/post/951105/)禁止使用程式碼生成工具或尋求外援。
+
+> [!WARNING]
+> **Live** 的 **Run** 和 **Submit** 仍在實驗階段，尚未驗證正式比賽的計分結果。比賽提交失敗時，不會自動改送一般評測。需要回到加入比賽功能前的版本，可以使用 [v2.2.1](https://github.com/shironek0o/vscode-leetcode/tree/v2.2.1)。
+
 ## 設定
 
 | 設定                         | 範例                 | 用途                     |

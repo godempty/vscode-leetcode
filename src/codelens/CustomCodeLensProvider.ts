@@ -27,7 +27,7 @@ export class CustomCodeLensProvider implements vscode.CodeLensProvider {
 		const source = document.getText();
 		const known = knownSolution(filePath, source);
 		const info = known ?? infoFromFileName(filePath);
-		if (!info) return;
+		if (!info || info.contestProblem?.contest?.live) return;
 
 		const node = explorerNodeManager.getNodeById(info.id);
 		// Avoid showing LeetCode actions on unrelated files with a numeric prefix.

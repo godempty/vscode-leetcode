@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import { codeLensController } from './codelens/CodeLensController';
 import * as cache from './commands/cache';
+import { openContest } from './commands/contest';
 import { switchDefaultLanguage } from './commands/language';
 import * as plugin from './commands/plugin';
 import * as session from './commands/session';
@@ -108,6 +109,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 				'leetnotion.refreshData',
 				withAuth(() => cache.refreshData()),
 			),
+			vscode.commands.registerCommand('leetnotion.openContest', withAuth(openContest)),
 			vscode.commands.registerCommand('leetnotion.signin', () => leetCodeManager.signIn()),
 			vscode.commands.registerCommand('leetnotion.signout', () => leetCodeManager.signOut()),
 			vscode.commands.registerCommand(

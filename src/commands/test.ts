@@ -16,7 +16,7 @@ export async function testSolution(uri?: vscode.Uri): Promise<void> {
 			sideMode: true,
 			filePath,
 			run: true,
-			testsOnly: !getDescriptionConfiguration().showInWebview,
+			testsOnly: !node.contest && !getDescriptionConfiguration().showInWebview,
 		});
 	} catch (error) {
 		await handleError(error, 'test the solution');
