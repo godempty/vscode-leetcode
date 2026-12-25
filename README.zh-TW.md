@@ -9,10 +9,12 @@
 </p>
 
 <p align="center">
-  <a href="README.md">English</a> | 繁體中文
+  <a href="https://github.com/shironek0o/vscode-leetcode#readme">English</a> | 繁體中文
 </p>
 
 ![左側編輯 C++，右側讀題並查看三組範例的測試結果](docs/imgs/workspace.png)
+
+截圖使用 [shironek0o 的第 347 題 C++ 解答](https://github.com/shironek0o/leetcode/blob/904f49e5de643b27cadb4aa16048f742086b85b0/347.top-k-frequent-elements.cpp)。三組範例輸出來自本機實測，提交結果和效能數字使用示範資料。
 
 ## 開始解題
 

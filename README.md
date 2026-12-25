@@ -9,10 +9,12 @@
 </p>
 
 <p align="center">
-  English | <a href="README.zh-TW.md">繁體中文</a>
+  English | <a href="https://github.com/shironek0o/vscode-leetcode/blob/main/README.zh-TW.md">繁體中文</a>
 </p>
 
 ![C++ editor next to the problem and three example runs](docs/imgs/workspace.png)
+
+The screenshots use [shironek0o’s C++ solution for Top K Frequent Elements](https://github.com/shironek0o/leetcode/blob/904f49e5de643b27cadb4aa16048f742086b85b0/347.top-k-frequent-elements.cpp). The three outputs come from a local run. The submission and performance figures are illustrative.
 
 ## Solve a problem
 
