@@ -303,18 +303,22 @@ export function setupPages(main, config, send, request, setReading, { state, sav
 	const narrow = window.matchMedia('(max-width: 480px)');
 	narrow.addEventListener('change', updateCodeStyle);
 	const wraps = () => state.codeWrap ?? narrow.matches;
-	const baseSize = () =>
-		Math.max(
-			16,
-			parseFloat(getComputedStyle(reader).getPropertyValue('--vscode-editor-font-size')) || 16,
-		);
+	function codeFont() {
+		const editorSize =
+			parseFloat(getComputedStyle(reader).getPropertyValue('--vscode-editor-font-size')) || 16;
+		const article = current === 'solution' || current === 'editorial';
+		const key = article ? 'articleCodeSize' : 'codeSize';
+		const base = Math.max(16, article ? Math.min(editorSize, 18) : editorSize);
+		return { key, base, size: state[key] ?? base };
+	}
+
 	function updateCodeStyle() {
-		const size = state.codeSize ?? baseSize();
+		const { size, base } = codeFont();
 		reader.style.setProperty('--code-size', size + 'px');
 		reader.classList.toggle('wrap-code', wraps());
 		for (const bar of reader.querySelectorAll('.code-bar')) {
 			bar.querySelector('.size-down').disabled = size <= 12;
-			bar.querySelector('.size-up').disabled = size >= Math.max(32, baseSize());
+			bar.querySelector('.size-up').disabled = size >= Math.max(32, base);
 			bar.querySelector('.size-reset').textContent = size;
 			bar.querySelector('.wrap').setAttribute('aria-pressed', wraps());
 		}
@@ -324,7 +328,8 @@ export function setupPages(main, config, send, request, setReading, { state, sav
 		const wrap = element('div', 'snippet');
 		const bar = element('div', 'code-bar');
 		const adjust = (step) => {
-			state.codeSize = step ? (state.codeSize ?? baseSize()) + step : undefined;
+			const { key, size } = codeFont();
+			state[key] = step ? size + step : undefined;
 			updateCodeStyle();
 			save();
 		};
@@ -337,7 +342,7 @@ export function setupPages(main, config, send, request, setReading, { state, sav
 		const size = element('div', 'code-size');
 		size.append(
 			control('−', 'Decrease code font size', () => adjust(-1), 'size-down'),
-			control('', 'Reset to editor font size', () => adjust(0), 'size-reset'),
+			control('', 'Reset code font size', () => adjust(0), 'size-reset'),
 			control('+', 'Increase code font size', () => adjust(1), 'size-up'),
 		);
 		const toggle = control(
