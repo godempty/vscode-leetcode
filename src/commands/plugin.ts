@@ -7,6 +7,7 @@ import { leetCodeTreeDataProvider } from '../explorer/LeetCodeTreeDataProvider';
 import { IQuickItemEx, SortingStrategy } from '../shared';
 import { supportsBrowserSync } from '../utils/browserCookieSync';
 import { handleError } from '../utils/errorUtils';
+import { findPython, registerWindowsHelper } from '../utils/windowsBrowserSync';
 
 const SORT_ORDER: SortingStrategy[] = [
 	SortingStrategy.None,
@@ -75,17 +76,18 @@ export async function setupBrowserSync(context: vscode.ExtensionContext): Promis
 		);
 		// Linux executes the helper directly and requires an LF-terminated shebang.
 		await writeFile(helper, helperSource.replace(/\r\n/g, '\n'));
-		const run = promisify(execFile);
 		if (process.platform === 'win32') {
-			try {
-				await run('py', ['-3', '-I', helper, '--install'], { cwd: storage });
-			} catch (error) {
-				if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
-				await run('python', ['-I', helper, '--install'], { cwd: storage });
+			const python = await findPython(storage);
+			if (!python) {
+				vscode.window.showErrorMessage(
+					'Install Python 3, restart VS Code and run Leetcode: Set Up Browser Sync again.',
+				);
+				return;
 			}
+			await registerWindowsHelper(helper, python);
 		} else {
 			await chmod(helper, 0o700);
-			await run('python3', ['-I', helper, '--install'], { cwd: storage });
+			await promisify(execFile)('python3', ['-I', helper, '--install'], { cwd: storage });
 		}
 		await vscode.env.clipboard.writeText(path.join(addon, 'manifest.json'));
 		vscode.window.showInformationMessage(
@@ -93,7 +95,7 @@ export async function setupBrowserSync(context: vscode.ExtensionContext): Promis
 		);
 	} catch (error) {
 		const failure = error as NodeJS.ErrnoException;
-		if (failure?.code === 'ENOENT' && ['python', 'python3'].includes(failure.path ?? '')) {
+		if (failure?.code === 'ENOENT' && failure.path === 'python3') {
 			vscode.window.showErrorMessage(
 				'Install Python 3, then run Leetcode: Set Up Browser Sync again.',
 			);

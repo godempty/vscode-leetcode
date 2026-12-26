@@ -1,44 +1,29 @@
 #!/usr/bin/env python3
 
-from contextlib import ExitStack
-from http.client import HTTPConnection, HTTPException
-from hmac import compare_digest
-from pathlib import Path
 import json
 import os
 import socket
 import struct
 import sys
 import time
-
+from contextlib import ExitStack
+from hmac import compare_digest
+from http.client import HTTPConnection, HTTPException
+from pathlib import Path
 
 HOST = "leetnotion_browser_sync"
 
 
 def install():
-    helper = Path(__file__).resolve()
-    directory = (
-        helper.parent
-        if os.name == "nt"
-        else Path.home() / ".mozilla" / "native-messaging-hosts"
-    )
+    directory = Path.home() / ".mozilla" / "native-messaging-hosts"
     directory.mkdir(parents=True, exist_ok=True)
-    launch = helper
-    if os.name == "nt":
-        launch = directory / f"{HOST}.bat"
-        python = sys.executable.replace("%", "%%")
-        launch.write_text(
-            '@echo off\nsetlocal DisableDelayedExpansion\nchcp 65001 >nul\n'
-            f'"{python}" -I "%~dp0{helper.name}"\n',
-            encoding="utf-8",
-        )
     manifest = directory / f"{HOST}.json"
     manifest.write_text(
         json.dumps(
             {
                 "name": HOST,
                 "description": "Leetcode browser sync",
-                "path": str(launch),
+                "path": str(Path(__file__).resolve()),
                 "type": "stdio",
                 "allowed_extensions": ["browser-sync@leetnotion.local"],
             },
@@ -47,13 +32,7 @@ def install():
         + "\n",
         encoding="utf-8",
     )
-    if os.name == "nt":
-        import winreg
-
-        key_path = rf"Software\Mozilla\NativeMessagingHosts\{HOST}"
-        with winreg.CreateKey(winreg.HKEY_CURRENT_USER, key_path) as key:
-            winreg.SetValueEx(key, "", 0, winreg.REG_SZ, str(manifest))
-    print("Registered the Browser Sync native manifest.")
+    print(f"Registered {manifest}")
 
 
 def linux_receivers(stack):
@@ -91,7 +70,9 @@ def windows_receivers(stack):
             client.request("GET", "/ready", headers=headers)
             with client.getresponse() as response:
                 proof = response.getheader("X-Leetnotion-Sync-Proof", "")
-                if response.status != 204 or not compare_digest(proof, endpoint["proof"]):
+                if response.status != 204 or not compare_digest(
+                    proof, endpoint["proof"]
+                ):
                     client.close()
                     continue
             if client.sock is connection:
@@ -102,7 +83,9 @@ def windows_receivers(stack):
 
 def sync(cookie):
     with ExitStack() as stack:
-        receivers = windows_receivers(stack) if os.name == "nt" else linux_receivers(stack)
+        receivers = (
+            windows_receivers(stack) if os.name == "nt" else linux_receivers(stack)
+        )
         receiver = next(receivers, None)
         if receiver is None:
             return "Start Sync from Browser in VS Code and try again."
