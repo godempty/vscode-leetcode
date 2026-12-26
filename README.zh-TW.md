@@ -2,7 +2,7 @@
   <img src="resources/LeetCode.png" alt="Leetcode 圖示" width="78">
 </p>
 
-<h1 align="center">Leetcode</h1>
+<h1 align="center">Leetcode by shironek0o</h1>
 
 <p align="center">
   在 VS Code 裡解 LeetCode 題目、跑測資，並檢視提交紀錄。
@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="https://github.com/shironek0o/vscode-leetcode#readme">English</a> | 繁體中文
-  | <a href="https://github.com/shironek0o/vscode-leetcode/releases/latest/download/leetcode-shironek0o.vsix"><strong>下載 VSIX</strong></a>
+  | <a href="https://github.com/shironek0o/vscode-leetcode/releases/latest/download/leetcode-by-shironek0o.vsix"><strong>下載 VSIX</strong></a>
 </p>
 
 ![左側編輯 C++，右側顯示題目說明與範例測試結果](docs/imgs/workspace.png)
@@ -23,11 +23,11 @@
 
 > 如果已安裝舊版 `shironek0o.vscode-leetcode`，請先停用舊版並重新載入 VS Code，避免兩個版本同時啟用。原本的解答檔和設定會保留，請用 Browser Sync 重新登入。
 
-1. 從 GitHub Releases [下載 `leetcode-shironek0o.vsix`](https://github.com/shironek0o/vscode-leetcode/releases/latest/download/leetcode-shironek0o.vsix)。
+1. 從 GitHub Releases [下載 `leetcode-by-shironek0o.vsix`](https://github.com/shironek0o/vscode-leetcode/releases/latest/download/leetcode-by-shironek0o.vsix)。
 2. 在 VS Code 按 `Ctrl+Shift+P` 開啟命令選擇區，輸入 `VSIX`，選擇 **Extensions: Install from VSIX...**，再選取剛下載的檔案。若出現提示，請按 **Reload** 重新載入。
-3. 按 `Ctrl+Shift+X` 開啟「擴充功能」，在搜尋框貼上 `@id:shironek0o.leetcode-shironek0o`，確認清單中有 **shironek0o** 的 **Leetcode**。
+3. 按 `Ctrl+Shift+X` 開啟「擴充功能」，在搜尋框貼上 `@id:shironek0o.leetcode-shironek0o`，確認清單中有 **Leetcode by shironek0o**。
 
-也可以在下載資料夾執行 `code --install-extension ./leetcode-shironek0o.vsix`。日後要更新時，下載最新的 VSIX 再安裝一次即可。
+也可以在下載資料夾執行 `code --install-extension ./leetcode-by-shironek0o.vsix`。日後要更新時，下載最新的 VSIX 再安裝一次即可。
 
 ### 2. 設定 Browser Sync
 
@@ -100,8 +100,8 @@ C++ 解答會存到 `contests/<contest-slug>/Q1.<problem-slug>.cpp`。切回同�
 git clone https://github.com/shironek0o/vscode-leetcode.git
 cd vscode-leetcode
 pnpm install --frozen-lockfile
-pnpm run build --out ./leetcode-shironek0o.vsix
-code --install-extension ./leetcode-shironek0o.vsix
+pnpm run build --out ./leetcode-by-shironek0o.vsix
+code --install-extension ./leetcode-by-shironek0o.vsix
 ```
 
 修改程式碼後，可以用以下指令跑測試、檢查程式碼風格和型別。
