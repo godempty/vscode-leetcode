@@ -1,0 +1,56 @@
+name: Publish to VS Code Marketplace
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the verified VSIX (leave unchecked to verify only)
+        type: boolean
+        default: false
+
+concurrency: vscode-marketplace
+
+jobs:
+  publish:
+    if: github.repository == 'shironek0o/vscode-leetcode' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment:
+      name: marketplace
+      deployment: ${{ inputs.publish }}
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      VSIX: leetcode-by-shironek0o.vsix
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify the published GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          version=$(jq -er '.version' package.json)
+          tag="v$version"
+          digest=$(gh release view "$tag" --json isDraft,isPrerelease,assets | jq -er --arg name "$VSIX" '
+            select(.isDraft == false and .isPrerelease == false)
+            | .assets[] | select(.name == $name) | .digest')
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          gh release download "$tag" --pattern "$VSIX"
+          echo "${digest#sha256:}  $VSIX" | sha256sum --check -
+          unzip -p "$VSIX" extension/package.json | jq -e --arg version "$version" '
+            .publisher == "shironek0o" and .name == "leetcode-shironek0o" and .version == $version'
+          echo "Verified $tag ($digest)" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Install the locked publishing tools
+        run: |
+          npx --yes pnpm@12.29.0 install --frozen-lockfile --ignore-scripts
+          ./node_modules/.bin/vsce --version
+      - name: Publish with Marketplace Trusted Publishing
+        if: inputs.publish
+        run: ./node_modules/.bin/vsce publish --oidc --packagePath "$VSIX"

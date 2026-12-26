@@ -836,7 +836,7 @@
 		"@types/vscode": "^1.93.0",
 		"@typescript-eslint/eslint-plugin": "^8.70.1",
 		"@typescript-eslint/parser": "^8.70.1",
-		"@vscode/vsce": "^4.0.0",
+		"@vscode/vsce": "^4.1.1",
 		"esbuild": "^0.28.2",
 		"eslint": "^10.11.0",
 		"prettier-plugin-organize-imports": "^4.3.0",
