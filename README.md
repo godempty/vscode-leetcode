@@ -10,7 +10,7 @@
 
 <p align="center">
   English | <a href="https://github.com/shironek0o/vscode-leetcode/blob/main/README.zh-TW.md">繁體中文</a>
-  | <a href="https://github.com/shironek0o/vscode-leetcode/releases/latest/download/vscode-leetcode.vsix"><strong>Download VSIX</strong></a>
+  | <a href="https://github.com/shironek0o/vscode-leetcode/releases/latest/download/leetcode-shironek0o.vsix"><strong>Download VSIX</strong></a>
 </p>
 
 ![C++ editor beside a problem statement and sample test results](docs/imgs/workspace.png)
@@ -21,11 +21,13 @@ Use a local VS Code window (1.93 or later) on a Linux desktop with Python 3 and 
 
 ### 1. Install the VS Code extension
 
-1. [Download `vscode-leetcode.vsix`](https://github.com/shironek0o/vscode-leetcode/releases/latest/download/vscode-leetcode.vsix) from GitHub Releases. This fork is not on the VS Code Marketplace yet.
-2. In VS Code, press `Ctrl+Shift+P` to open the Command Palette. Type `VSIX`, select **Extensions: Install from VSIX...** and choose the downloaded file. Reload if prompted.
-3. Press `Ctrl+Shift+X` to open Extensions and search for `@id:shironek0o.vscode-leetcode` to verify that **Leetcode** by **shironek0o** is installed.
+> If you installed the earlier GitHub build (`shironek0o.vscode-leetcode`), disable it and reload VS Code before installing this one. Your solution files and settings stay in place. Sign in again with Browser Sync.
 
-You can also run `code --install-extension ./vscode-leetcode.vsix` in the download folder. To update, download the latest VSIX and install it again.
+1. [Download `leetcode-shironek0o.vsix`](https://github.com/shironek0o/vscode-leetcode/releases/latest/download/leetcode-shironek0o.vsix) from GitHub Releases.
+2. In VS Code, press `Ctrl+Shift+P` to open the Command Palette. Type `VSIX`, select **Extensions: Install from VSIX...** and choose the downloaded file. Reload if prompted.
+3. Press `Ctrl+Shift+X` to open Extensions and search for `@id:shironek0o.leetcode-shironek0o` to verify that **Leetcode** by **shironek0o** is installed.
+
+You can also run `code --install-extension ./leetcode-shironek0o.vsix` in the download folder. To update, download the latest VSIX and install it again.
 
 ### 2. Set up Browser Sync
 
@@ -98,8 +100,8 @@ To build your own installer, use Git, Node.js 24 or later and pnpm.
 git clone https://github.com/shironek0o/vscode-leetcode.git
 cd vscode-leetcode
 pnpm install --frozen-lockfile
-pnpm run build --out ./vscode-leetcode.vsix
-code --install-extension ./vscode-leetcode.vsix
+pnpm run build --out ./leetcode-shironek0o.vsix
+code --install-extension ./leetcode-shironek0o.vsix
 ```
 
 To check your changes, run the tests, linter and TypeScript compiler.
