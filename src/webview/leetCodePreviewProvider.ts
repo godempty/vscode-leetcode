@@ -523,6 +523,12 @@ function renderDescription(q: QuestionDetailQuestion, node: IProblem) {
 	} catch {
 		// The explorer also provides a rate when statistics are unavailable.
 	}
+	const rating =
+		node.rating ?? globalState.getProblemRatingMap()?.[q.questionFrontendId]?.Rating ?? 0;
+	const ratingBadge =
+		Number.isSafeInteger(rating) && rating > 0
+			? `<span class="rating" title="Problem rating" aria-label="Rating ${rating}">${rating}</span>`
+			: '';
 	const contest = node.contestName ? button('contest', node.contestName) : '';
 	return `
 		<div class="title-row">
@@ -530,7 +536,10 @@ function renderDescription(q: QuestionDetailQuestion, node: IProblem) {
 			${node.state === ProblemState.AC ? `<span class="solved">Solved${icon('M21 12a9 9 0 1 1-9-9q2 0 3 .5 M8 11l4 4 9-10')}</span>` : ''}
 		</div>
 		<div class="metadata">
-			<span class="difficulty ${escape(q.difficulty)}">${escape(q.difficulty)}</span>
+			<span class="difficulty-group">
+				<span class="difficulty ${escape(q.difficulty)}">${escape(q.difficulty)}</span>
+				${ratingBadge}
+			</span>
 			${tags ? button('topics', 'Topics', icon('M3 3h9l9 9-9 9-9-9z M8 8h.1') + 'Topics') : ''}
 			${companies ? button('companies', 'Companies', icon('M3 21V4h12v17 M15 10h6v11H2 M7 8h.1 M11 8h.1 M7 12h.1 M11 12h.1 M7 16h.1 M11 16h.1') + 'Companies') : ''}
 			${hints ? button('hint', 'Hint', icon('M9 20h6 M9 16c0-3-4-3-4-8a7 7 0 0 1 14 0c0 5-4 5-4 8z') + 'Hint') : ''}
@@ -540,7 +549,6 @@ function renderDescription(q: QuestionDetailQuestion, node: IProblem) {
 			${rate ? `<span>Acceptance <b>${escape(rate)}</b></span>` : ''}
 			<span>${escape(q.categoryTitle || '')}</span>
 			<span>${q.likes || 0} likes · ${q.dislikes || 0} dislikes</span>
-			${node.rating ? `<span>Rating <b>${node.rating}</b></span>` : ''}
 			${contest} ${escape(node.problemIndex || '')}
 		</div>
 		<div id="topics">${details('Topics', tags)}</div>
