@@ -101,7 +101,7 @@ test('submission history keeps cursors and restricts details to listed IDs', asy
 	const lookup = { page: 'submission' as const, requestId: 2 };
 	await assert.rejects(pages.load(api, { ...lookup, id: '55' }), /Unknown submission/);
 	assert.deepEqual(await pages.load(api, { ...lookup, id: '54' }), {
-		detail: { ...item, ...detail },
+		detail: { ...item, ...detail, distribution: [] },
 	});
 	assert.deepEqual(variables, [
 		{ slug: 'two-sum', offset: 0, lastKey: null },
@@ -109,6 +109,126 @@ test('submission history keeps cursors and restricts details to listed IDs', asy
 		{ id: 54 },
 	]);
 	await assert.rejects(pages.load(api, request), /Could not load submission history/);
+});
+
+const runtimeDetails = {
+	question: { questionId: '4212', titleSlug: 'toggle-light-bulbs' },
+	runtimeDistribution: JSON.stringify({
+		lang: 'cpp',
+		distribution: [
+			['3', 22.6739],
+			['0', 4.0917],
+			['1', 0.004],
+			['-1', 5],
+			['', 10],
+			['1', 2],
+			['bad', 4],
+			['5', 0],
+			['6', 102],
+			null,
+		],
+	}),
+};
+const distribution = [
+	{ runtime: 0, percent: 4.0917 },
+	{ runtime: 1, percent: 0.004 },
+	{ runtime: 3, percent: 22.6739 },
+];
+
+test('runtime samples use the internal question ID, server language and exact displayed runtime', async () => {
+	const pages = new ProblemPages('toggle-light-bulbs');
+	const item = { id: '49', lang: 'cpp', statusDisplay: 'Accepted', runtime: '3 ms' };
+	const sample = { code: 'if (x < y) return x;', hasNext: true };
+	const { api, variables } = stub(
+		{ submissionList: { submissions: [item], hasNext: false } },
+		{ submissionDetails: { ...runtimeDetails, code: 'my original submission' } },
+		{ codeWithRuntime: sample },
+		{ codeWithRuntime: null },
+	);
+	const request = {
+		page: 'runtimeSample' as const,
+		requestId: 3,
+		id: '49',
+		runtime: 0,
+		language: 'java',
+		source: 'cn' as const,
+	};
+	await pages.load(api, { page: 'submissions', requestId: 1 });
+	await assert.rejects(pages.load(api, request), /Unknown runtime sample/);
+	assert.deepEqual(await pages.load(api, { page: 'submission', id: '49', requestId: 2 }), {
+		detail: { ...item, code: 'my original submission', distribution },
+	});
+	for (const invalid of [
+		{ id: '51' },
+		{ runtime: 2 },
+		{ runtime: undefined },
+		{ runtime: 0.5 },
+		{ offset: 1 },
+		{ offset: -1 },
+		{ offset: 0.5 },
+		{ offset: 2 ** 31 },
+	]) {
+		await assert.rejects(pages.load(api, { ...request, ...invalid }), /Unknown runtime sample/);
+	}
+	assert.deepEqual(await pages.load(api, request), { detail: { lang: 'cpp', ...sample } });
+	assert.deepEqual(await pages.load(api, { ...request, offset: 1 }), {
+		detail: { lang: 'cpp', code: '', hasNext: false },
+	});
+	assert.deepEqual(variables.slice(1), [
+		{ id: 49 },
+		{ questionId: 4212, lang: 'cpp', runtime: 0, skip: 0 },
+		{ questionId: 4212, lang: 'cpp', runtime: 0, skip: 1 },
+	]);
+});
+
+test('only the current accepted submission can fetch a chart without loading history', async () => {
+	const pages = new ProblemPages('toggle-light-bulbs');
+	const { api, variables } = stub(
+		{ submissionDetails: runtimeDetails },
+		{ codeWithRuntime: { code: 'sample', hasNext: false } },
+	);
+	const latest = { ok: true, submission_id: '92', lang: 'cpp' } as JudgeResult;
+	const request = { page: 'runtime' as const, requestId: 1, id: '92' };
+	await assert.rejects(pages.load(api, request), /Unknown submission/);
+	await assert.rejects(pages.load(api, request, { ...latest, ok: false }), /Unknown submission/);
+	await assert.rejects(pages.load(api, { ...request, id: '91' }, latest), /Unknown submission/);
+	assert.deepEqual(await pages.load(api, request, latest), { distribution });
+	assert.deepEqual(
+		await pages.load(api, { ...request, page: 'runtimeSample', runtime: 3, offset: 0 }),
+		{
+			detail: { lang: 'cpp', code: 'sample', hasNext: false },
+		},
+	);
+	assert.deepEqual(variables, [{ id: 92 }, { questionId: 4212, lang: 'cpp', runtime: 3, skip: 0 }]);
+});
+
+test('failed, missing, malformed or unrelated charts preserve the submission and block samples', async () => {
+	const pages = new ProblemPages('toggle-light-bulbs');
+	const cases = [
+		{ statusDisplay: 'Wrong Answer', ...runtimeDetails },
+		{ statusDisplay: 'Accepted', ...runtimeDetails, runtimeDistribution: null },
+		{ statusDisplay: 'Accepted', ...runtimeDetails, runtimeDistribution: 'invalid' },
+		{
+			statusDisplay: 'Accepted',
+			...runtimeDetails,
+			question: { titleSlug: 'other', questionId: '5' },
+		},
+	];
+	for (const { statusDisplay, ...details } of cases) {
+		const item = { id: '19', lang: 'cpp', statusDisplay };
+		const { api } = stub(
+			{ submissionList: { submissions: [item] } },
+			{ submissionDetails: { ...details, code: 'snapshot' } },
+		);
+		await pages.load(api, { page: 'submissions', requestId: 1 });
+		assert.deepEqual(await pages.load(api, { page: 'submission', id: '19', requestId: 2 }), {
+			detail: { ...item, code: 'snapshot', distribution: [] },
+		});
+		await assert.rejects(
+			pages.load(api, { page: 'runtimeSample', runtime: 0, id: '19', requestId: 3 }),
+			/Unknown runtime sample/,
+		);
+	}
 });
 
 test('the latest submission keeps the exact submitted snapshot and runtime errors', () => {
@@ -216,6 +336,55 @@ test('unavailable Chinese solutions do not retry on the signed-in site', async (
 		pages.load(global.api, { page: 'solutions', requestId: 1, source: 'cn' }),
 		/Could not load solutions/,
 	);
+	assert.equal(global.variables.length, 0);
+});
+
+test('Chinese statements use the anonymous site, preserve code and sanitize translated markup', async () => {
+	const question = {
+		titleSlug: 'two-sum',
+		translatedTitle: '两数之和',
+		translatedContent: [
+			'<p>给定数组 <code>nums</code> 与 <code>"数组"</code>。</p>',
+			'<p><strong class="example">示例 1：</strong></p>',
+			'<div class="example-block"><p>输出：$x &lt; y$</p></div>',
+			'<a href="command:bad">bad</a><script>bad()</script>',
+			'<img src="https://assets.leetcode.cn/chart.png" onerror="bad()">',
+			'<button data-command="submit">bad</button>',
+		].join(''),
+	};
+	const cn = stub({ question });
+	const global = stub();
+	const pages = new ProblemPages('two-sum', cn.api);
+	const { translation } = await pages.load(global.api, {
+		page: 'translation',
+		requestId: 1,
+		source: 'global',
+		id: 'other',
+	});
+	assert.equal(translation?.title, '兩數之和');
+	assert.match(translation!.html, /陣列 <code>nums<\/code>/);
+	assert.match(translation!.html, /<code>"数组"<\/code>/);
+	assert.match(translation!.html, /class="example">範例 1：/);
+	assert.match(translation!.html, /class="example-block".*輸出：\$x &lt; y\$/);
+	assert.match(translation!.html, /https:\/\/assets\.leetcode\.cn\/chart.png/);
+	assert.doesNotMatch(translation!.html, /onerror|<script|command:|<button|data-command/);
+	assert.deepEqual(cn.variables, [{ slug: 'two-sum' }]);
+	assert.equal(global.variables.length, 0);
+});
+
+test('missing, empty and mismatched translations never replace the original problem', async () => {
+	const global = stub();
+	const cn = stub(
+		{ question: null },
+		{ question: { titleSlug: 'two-sum', translatedContent: '  ' } },
+		{ question: { titleSlug: 'other', translatedContent: '<p>Other problem</p>' } },
+	);
+	const pages = new ProblemPages('two-sum', cn.api);
+	for (let requestId = 1; requestId <= 3; requestId++) {
+		assert.deepEqual(await pages.load(global.api, { page: 'translation', requestId }), {
+			translation: null,
+		});
+	}
 	assert.equal(global.variables.length, 0);
 });
 

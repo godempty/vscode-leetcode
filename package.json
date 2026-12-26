@@ -2,7 +2,7 @@
 	"name": "leetcode-shironek0o",
 	"displayName": "Leetcode by shironek0o",
 	"description": "Solve LeetCode problems in VS Code with editable test cases, editorials, community solutions and submission history.",
-	"version": "2.4.0",
+	"version": "2.5.0",
 	"author": "shironek0o",
 	"publisher": "shironek0o",
 	"license": "MIT",
@@ -832,6 +832,7 @@
 		"@types/mocha": "^10.0.10",
 		"@types/node": "^26.6.2",
 		"@types/require-from-string": "^1.2.3",
+		"@types/sanitize-html": "^2.16.2",
 		"@types/vscode": "^1.93.0",
 		"@typescript-eslint/eslint-plugin": "^8.70.1",
 		"@typescript-eslint/parser": "^8.70.1",
@@ -849,6 +850,8 @@
 		"he": "^1.2.0",
 		"highlight.js": "^11.12.0",
 		"lodash": "^4.18.1",
-		"markdown-it": "^15.0.2"
+		"markdown-it": "^15.0.2",
+		"opencc-js": "^1.4.2",
+		"sanitize-html": "^2.19.0"
 	}
 }

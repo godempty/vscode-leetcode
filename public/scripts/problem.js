@@ -445,39 +445,42 @@ import { setupPages } from './pages.js';
 		};
 	});
 
-	// Preserve column alignment in ASCII tables in database questions.
-	document.querySelectorAll('#statement pre').forEach((pre) => {
-		if (/^\s*\+[-+]+\+/m.test(pre.textContent)) pre.style.whiteSpace = 'pre';
-	});
-	document.querySelectorAll('#statement p').forEach((p) => {
-		if (!p.textContent.trim() && !p.querySelector('img, svg, video, iframe')) p.remove();
-		const match = p.textContent.trim().match(/^Example\s+(\d+)\s*:?$/i);
-		if (!match || !width) return;
-		const start = (Number(match[1]) - 1) * width;
-		if (start < 0 || start >= examples.length) return;
-		const example = examples.slice(start, start + width).join('\n');
-		const use = button('Testcase ↘', 'Open this example in Testcase', () => {
-			openTab(false);
-			if (source.value.trim() && !valid()) return;
-			source.value = source.value.trimEnd();
-			const lines = source.value.split('\n');
-			const cases = [];
-			for (let i = 0; i < lines.length; i += width)
-				cases.push(lines.slice(i, i + width).join('\n'));
-			active = cases.indexOf(example);
-			if (active === -1) {
-				if (!source.value.trim()) cases.length = 0;
-				active = cases.push(example) - 1;
-				source.value = cases.join('\n');
-				changed();
-			}
-			raw = false;
-			editCases();
-			save();
+	function prepareStatement(statement) {
+		// Preserve column alignment in ASCII tables in database questions.
+		statement.querySelectorAll('pre').forEach((pre) => {
+			if (/^\s*\+[-+]+\+/m.test(pre.textContent)) pre.style.whiteSpace = 'pre';
 		});
-		use.className = 'example-link';
-		p.append(use);
-	});
+		statement.querySelectorAll('p').forEach((p) => {
+			if (!p.textContent.trim() && !p.querySelector('img, svg, video, iframe')) p.remove();
+			const match = p.textContent.trim().match(/^(?:Example|範例|示例)\s*(\d+)\s*[:：]?$/i);
+			if (!match || !width) return;
+			const start = (Number(match[1]) - 1) * width;
+			if (start < 0 || start >= examples.length) return;
+			const example = examples.slice(start, start + width).join('\n');
+			const use = button('Testcase ↘', 'Open this example in Testcase', () => {
+				openTab(false);
+				if (source.value.trim() && !valid()) return;
+				source.value = source.value.trimEnd();
+				const lines = source.value.split('\n');
+				const cases = [];
+				for (let i = 0; i < lines.length; i += width)
+					cases.push(lines.slice(i, i + width).join('\n'));
+				active = cases.indexOf(example);
+				if (active === -1) {
+					if (!source.value.trim()) cases.length = 0;
+					active = cases.push(example) - 1;
+					source.value = cases.join('\n');
+					changed();
+				}
+				raw = false;
+				editCases();
+				save();
+			});
+			use.className = 'example-link';
+			p.append(use);
+		});
+	}
+	if (main) prepareStatement(byId('statement'));
 
 	const pages =
 		main &&
@@ -490,7 +493,7 @@ import { setupPages } from './pages.js';
 				if (reading) descriptionCollapsed = collapsed;
 				collapse(reading || descriptionCollapsed);
 			},
-			{ state, save },
+			{ state, save, prepareStatement },
 		);
 	window.addEventListener('message', ({ data }) => {
 		if (data.viewId !== viewId) return;

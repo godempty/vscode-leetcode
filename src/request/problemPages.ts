@@ -4,13 +4,21 @@ import {
 	type LeetCodeAdvanced,
 	LeetCodeCN,
 } from '@leetnotion/leetcode-api';
+import { translatedStatement } from './translatedStatement';
 
 export type ProblemTab = 'description' | 'editorial' | 'solutions' | 'submissions';
 
 export interface PageRequest {
 	requestId: number;
-	page: Exclude<ProblemTab, 'description'> | 'solution' | 'submission';
+	page:
+		| Exclude<ProblemTab, 'description'>
+		| 'solution'
+		| 'submission'
+		| 'runtime'
+		| 'runtimeSample'
+		| 'translation';
 	id?: string;
+	runtime?: number;
 	language?: string;
 	source?: 'cn' | 'global';
 	recent?: boolean;
@@ -25,6 +33,11 @@ interface Submission {
 	runtime: string;
 	memory: string;
 	timestamp: number;
+}
+
+interface RuntimeDetails {
+	question?: { questionId: string; titleSlug: string };
+	runtimeDistribution?: string;
 }
 
 interface Article {
@@ -50,6 +63,9 @@ export function solutionAuthor(user: Article['author']) {
 }
 
 const pageSize = 20;
+const translation = `query translatedProblem($slug: String!) {
+	question(titleSlug: $slug) { titleSlug translatedTitle translatedContent }
+}`;
 const editorial = `query editorial($slug: String!) {
 	ugcArticleOfficialSolutionArticle(questionSlug: $slug) { title canSee content }
 }`;
@@ -98,10 +114,22 @@ const submissions = `query submissions($slug: String!, $offset: Int!, $lastKey: 
 	}
 }`;
 
+const runtimeFields = 'runtimeDistribution question { questionId titleSlug }';
 const submission = `query submissionDetails($id: Int!) {
 	submissionDetails(submissionId: $id) {
 		code totalCorrect totalTestcases runtimePercentile memoryPercentile
 		lastTestcase codeOutput expectedOutput stdOutput runtimeError compileError
+		${runtimeFields}
+	}
+}`;
+
+const runtime = `query submissionRuntime($id: Int!) {
+	submissionDetails(submissionId: $id) { ${runtimeFields} }
+}`;
+
+const runtimeSample = `query codeWithRuntime($questionId: Int!, $lang: String!, $runtime: Int!, $skip: Int!) {
+	codeWithRuntime(questionId: $questionId, lang: $lang, runtime: $runtime, skip: $skip) {
+		code hasNext
 	}
 }`;
 
@@ -135,6 +163,14 @@ export function submissionResult(result: JudgeResult, code: string) {
 export class ProblemPages {
 	private readonly topics = new Set<string>();
 	private readonly history = new Map<string, Submission>();
+	private readonly distributions = new Map<
+		string,
+		{
+			questionId: number;
+			lang: string;
+			maxOffsets: Map<number, number>;
+		}
+	>();
 	private lastKey?: string;
 
 	constructor(
@@ -142,9 +178,48 @@ export class ProblemPages {
 		private china?: Pick<LeetCodeCN, 'graphql'>,
 	) {}
 
-	public async load(api: LeetCodeAdvanced, request: PageRequest) {
+	private distribution(id: string, { question, runtimeDistribution }: RuntimeDetails) {
+		this.distributions.delete(id);
+		const questionId = Number(question?.questionId);
+		if (
+			question?.titleSlug !== this.slug ||
+			!Number.isSafeInteger(questionId) ||
+			questionId <= 0 ||
+			!runtimeDistribution
+		)
+			return [];
+		// An unavailable chart should never hide the submitted source or verdict.
+		let data;
+		try {
+			data = JSON.parse(runtimeDistribution);
+		} catch {
+			return [];
+		}
+		if (!Array.isArray(data?.distribution) || typeof data.lang !== 'string' || !data.lang)
+			return [];
+		const maxOffsets = new Map<number, number>();
+		const bins: { runtime: number; percent: number }[] = [];
+		for (const pair of data.distribution) {
+			if (!Array.isArray(pair)) continue;
+			const [value, percent] = pair;
+			if (typeof value !== 'number' && !(typeof value === 'string' && /^\d+$/.test(value)))
+				continue;
+			const ms = Number(value);
+			if (!Number.isSafeInteger(ms) || ms < 0 || maxOffsets.has(ms)) continue;
+			// LeetCode already reports percentages, and can omit the long tail.
+			if (!Number.isFinite(percent) || percent <= 0 || percent > 100) continue;
+			maxOffsets.set(ms, 0);
+			bins.push({ runtime: ms, percent });
+		}
+		if (maxOffsets.size) this.distributions.set(id, { questionId, lang: data.lang, maxOffsets });
+		return bins.sort((a, b) => a.runtime - b.runtime);
+	}
+
+	public async load(api: LeetCodeAdvanced, request: PageRequest, latest?: JudgeResult) {
 		const { page, id, language, offset = 0 } = request;
-		const china = (page === 'solution' || page === 'solutions') && request.source === 'cn';
+		const china =
+			page === 'translation' ||
+			((page === 'solution' || page === 'solutions') && request.source === 'cn');
 		const query = async (text: string, variables: Record<string, unknown>) => {
 			// Await anonymous initialization so a failed connection can be retried.
 			// Never send the signed-in .com session to .cn.
@@ -154,6 +229,10 @@ export class ProblemPages {
 			return data;
 		};
 		switch (page) {
+			case 'translation': {
+				const { question } = await query(translation, { slug: this.slug });
+				return { translation: await translatedStatement(question, this.slug) };
+			}
 			case 'editorial':
 				return {
 					article: (await query(editorial, { slug: this.slug })).ugcArticleOfficialSolutionArticle,
@@ -216,7 +295,42 @@ export class ProblemPages {
 				if (!item) throw new Error('Unknown submission.');
 				const { submissionDetails } = await query(submission, { id: Number(id) });
 				if (!submissionDetails) throw new Error('This submission is unavailable.');
-				return { detail: { ...item, ...submissionDetails } };
+				const { runtimeDistribution, question, ...detail } = submissionDetails;
+				const distribution =
+					item.statusDisplay === 'Accepted'
+						? this.distribution(id, { runtimeDistribution, question })
+						: [];
+				return { detail: { ...item, ...detail, distribution } };
+			}
+			case 'runtime': {
+				if (!id || !latest?.ok || String(latest.submission_id) !== id)
+					throw new Error('Unknown submission.');
+				const { submissionDetails } = await query(runtime, { id: Number(id) });
+				if (!submissionDetails) throw new Error('This submission is unavailable.');
+				return { distribution: this.distribution(id, submissionDetails) };
+			}
+			case 'runtimeSample': {
+				const chart = id && this.distributions.get(id);
+				const ms = request.runtime;
+				if (
+					!chart ||
+					ms == null ||
+					!Number.isInteger(offset) ||
+					offset < 0 ||
+					offset > (chart.maxOffsets.get(ms) ?? -1)
+				)
+					throw new Error('Unknown runtime sample.');
+				const { lang, questionId } = chart;
+				const { codeWithRuntime: sample } = await query(runtimeSample, {
+					questionId,
+					lang,
+					runtime: ms,
+					skip: offset,
+				});
+				const code = typeof sample?.code === 'string' ? sample.code : '';
+				const hasNext = !!code && sample.hasNext === true;
+				if (hasNext && chart.maxOffsets.get(ms) === offset) chart.maxOffsets.set(ms, offset + 1);
+				return { detail: { lang, code, hasNext } };
 			}
 			default:
 				throw new Error('Unknown page.');

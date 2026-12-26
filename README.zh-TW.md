@@ -60,15 +60,17 @@ code --install-extension shironek0o.leetcode-shironek0o
 
 ## 解題流程
 
+按題目標題旁的 **繁中** 切換成繁體中文，按 **EN** 切回英文。VS Code 會記住你的選擇。擴充功能會匿名向力扣中國站取得公開題面，在本機轉成繁中。沒有翻譯時會保留英文，進行中的比賽則沿用原始題面。
+
 1. **開題**　執行 `Leetcode: Search Problem`，或在側邊欄的 **Problems** 選題後按 **Code Now**。已有解答檔時，按編輯器右上角的書本圖示就能重開題目。
 2. **跑測資**　在 **Testcase** 修改各個參數，切到 **Source** 貼上原始輸入，或用 **Import** 匯入文字檔。按 **Run** 或在面板裡按 `Ctrl+Enter`，就能逐筆比對 **Output** 和 **Expected**。
-3. **提交解答**　按 **Submit** 送交 LeetCode 評測。到 **Submissions** 查看每次提交的程式碼、執行時間和記憶體用量。
+3. **提交解答**　按 **Submit** 送交 LeetCode 評測。到 **Submissions** 開啟一筆 **Accepted** 紀錄，點選藍色長條就能看同語言、同執行時間的範例程式碼。綠色長條代表你的執行時間，資料不全時可能不會顯示。用左右箭頭切換範例，按 **My code** 切回自己的提交。
 4. **閱讀題解**　在 **Editorial** 看官方解法。**Solutions** 預設顯示力扣中國站的公開題解，可從上方選單切回 LeetCode.com。你可以用關鍵字搜尋、依程式語言篩選，並直接閱讀排版好的數學公式。程式碼上方的工具列可調整字級、切換自動換行或複製原始碼。
 
 <details>
 <summary>展開提交結果範例（使用模擬評測資料）</summary>
 
-![提交結果顯示執行時間、記憶體用量與程式碼](docs/imgs/submission.png)
+![左側是提交的 C++ 解答，右側是從執行時間分布圖選取的範例](docs/imgs/submission.png)
 
 </details>
 

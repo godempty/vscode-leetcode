@@ -60,15 +60,17 @@ After restarting the browser, repeat step 2 the next time you need to sync. This
 
 ## Solve a problem
 
+Click **繁中** beside the title to read the problem in Traditional Chinese, or **EN** to switch back. VS Code remembers your choice. The extension requests the public statement from LeetCode China anonymously and converts it locally. If no translation is available, the English statement stays visible. Live contests use the original statement.
+
 1. **Open a problem.** Run `Leetcode: Search Problem` or pick a problem under **Problems** and click **Code Now**. To reopen the statement from a solution file, click the book icon in the editor toolbar.
 2. **Run test cases.** Edit individual parameters in **Testcase**, paste raw input in **Source** or **Import** a text file. Click **Run** or press `Ctrl+Enter` in the panel. If a case fails, compare **Output** with **Expected**.
-3. **Submit and review.** Click **Submit** to send your code to LeetCode. Open **Submissions** to compare runtime, memory and source code across attempts.
+3. **Submit and review.** Click **Submit** to send your code to LeetCode. Open an **Accepted** result in **Submissions** and click a blue bar to see sample code in the same language at that runtime. A green bar marks your time if LeetCode includes it in the chart. Use the arrows to browse samples or click **My code** to return to your submission.
 4. **Read solutions.** Open **Editorial** for the official explanation. **Solutions** shows public posts from LeetCode China by default. Use the source menu to switch to LeetCode.com. You can search by keyword, filter by language and read typeset math. The code toolbar lets you change the font size, wrap lines and copy the original code.
 
 <details>
 <summary>Example submission with sample judge data</summary>
 
-![Submission details showing runtime, memory and code](docs/imgs/submission.png)
+![C++ submission beside a sample selected from the runtime chart](docs/imgs/submission.png)
 
 </details>
 

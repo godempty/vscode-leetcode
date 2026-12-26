@@ -265,6 +265,36 @@ article {
 	gap: 10px;
 	margin-bottom: 15px;
 }
+#statement-language {
+	flex: none;
+	border: 1px solid var(--line);
+	padding: 4px 8px;
+	font-size: 13px;
+	font-weight: 500;
+	color: var(--text);
+	background: var(--bar);
+}
+#statement-language:hover:not(:disabled) {
+	background: var(--hover);
+}
+#statement-language svg {
+	color: var(--muted);
+}
+#statement-language[aria-busy] {
+	cursor: progress;
+}
+#statement-notice:not(:empty) {
+	color: var(--muted);
+	font-size: 13px;
+	margin-bottom: 12px;
+}
+#statement-notice button {
+	color: var(--link);
+	font-size: inherit;
+}
+#statement:lang(zh-TW) {
+	line-height: 1.75;
+}
 .solved {
 	display: inline-flex;
 	gap: 5px;
@@ -748,6 +778,12 @@ footer button {
 	}
 }
 @media (max-width: 385px) {
+	.title-row {
+		gap: 6px;
+	}
+	#statement-language svg {
+		display: none;
+	}
 	#tabs button svg {
 		display: none;
 	}
@@ -827,7 +863,10 @@ footer button {
 	margin-left: -6px;
 	padding-inline: 6px;
 }
-.reader-page .back {
+.reader-nav {
+	display: flex;
+	justify-content: space-between;
+	flex-wrap: wrap;
 	margin-bottom: 12px;
 }
 .reader-page small {
@@ -998,6 +1037,144 @@ footer button {
 	font-size: 19px;
 	font-weight: 600;
 }
+.runtime-chart {
+	background: var(--bar);
+	border: 1px solid var(--line);
+	border-radius: 10px;
+	padding: 12px 14px;
+	font: 13px/1.5 var(--vscode-font-family, system-ui);
+	font-variant-numeric: tabular-nums;
+	scroll-margin-top: 12px;
+}
+.runtime-title,
+.sample-tools,
+.sample-pages {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	flex-wrap: wrap;
+}
+.runtime-title {
+	justify-content: space-between;
+}
+.runtime-title strong {
+	font-size: 14px;
+	font-weight: 600;
+}
+.runtime-you {
+	color: var(--accent);
+}
+.runtime-you::before {
+	content: '';
+	display: inline-block;
+	width: 8px;
+	height: 8px;
+	margin-right: 6px;
+	border-radius: 50%;
+	background: currentColor;
+}
+.runtime-viewport {
+	overflow-x: auto;
+	scroll-padding-inline: 20px;
+	scrollbar-width: thin;
+	padding-block: 14px 24px;
+}
+.runtime-plot {
+	position: relative;
+	display: flex;
+	width: max-content;
+	min-width: 100%;
+	height: 96px;
+	padding: 0 14px;
+	background: repeating-linear-gradient(to top, var(--line) 0 1px, transparent 1px 32px);
+}
+.runtime-plot .runtime-bar {
+	flex: 1 0 10px;
+	container-type: inline-size;
+	position: relative;
+	align-items: end;
+	justify-content: center;
+	min-width: 10px;
+	padding: 0;
+	border-radius: 4px 4px 0 0;
+}
+.runtime-fill {
+	width: min(76%, 42px);
+	min-height: 4px;
+	background: color-mix(in srgb, var(--link) 78%, var(--bar));
+	border-radius: 4px 4px 1px 1px;
+}
+.runtime-fill.own-runtime {
+	background: var(--accent);
+}
+.runtime-plot .runtime-bar:hover:not(:disabled) {
+	background: transparent;
+}
+.runtime-bar:is(:hover, :focus-visible, [aria-pressed='true']) .runtime-fill:not(.own-runtime) {
+	background: var(--link);
+}
+.runtime-bar[aria-pressed='true'] .runtime-fill {
+	outline: 2px solid var(--text);
+	outline-offset: -1px;
+}
+.own-runtime::before {
+	content: '';
+	display: block;
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	margin: -12px auto 0;
+	background: var(--accent);
+	box-shadow: 0 0 0 2px var(--bar);
+}
+.runtime-tick {
+	position: absolute;
+	top: calc(100% + 3px);
+	white-space: nowrap;
+	font-size: 11px;
+	color: var(--muted);
+	font-variant-numeric: tabular-nums;
+}
+@container (max-width: 27px) {
+	.runtime-tick.minor {
+		display: none;
+	}
+}
+.runtime-caption {
+	display: block;
+	margin-top: 6px;
+}
+.sample-tools {
+	margin-top: 12px;
+}
+.sample-tools > button {
+	font-size: 13px;
+	color: var(--muted);
+	font-weight: 500;
+}
+.sample-tools > button[aria-pressed='true'] {
+	background: var(--surface);
+	color: var(--text);
+}
+.sample-pages {
+	margin-left: auto;
+	flex-wrap: nowrap;
+	color: var(--muted);
+	font: 13px/1.5 var(--vscode-font-family, system-ui);
+	font-variant-numeric: tabular-nums;
+}
+.sample-pages button {
+	font-size: 20px;
+	line-height: 1;
+	padding: 4px 9px;
+	color: var(--text);
+}
+.sample-code .snippet {
+	margin-top: 8px;
+}
+.sample-code:has(> [role='status']) {
+	min-height: min(36vh, 250px);
+}
 .reader-page h3:has(+ .diagnostic) {
 	font: 500 12px/18px var(--vscode-font-family);
 	color: var(--muted);
@@ -1084,6 +1261,7 @@ article .katex-display,
 		}
 	}
 	article .katex-display,
+	.runtime-viewport,
 	.snippet pre {
 		animation: more-on-right 1s step-end;
 		animation-timeline: scroll(self inline);

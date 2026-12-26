@@ -33,6 +33,8 @@ interface PreviewOptions {
 	page?: ProblemTab;
 }
 
+const statementLanguageKey = 'leetcode-statement-language';
+
 class LeetCodePreviewProvider extends LeetCodeWebview {
 	protected readonly viewType = 'leetnotion.preview';
 	protected readonly enableCommandUris = false;
@@ -149,6 +151,7 @@ class LeetCodePreviewProvider extends LeetCodeWebview {
 			canRun: question.enableRunCode,
 			canSubmit: question.enableSubmit,
 			language: getWorkspaceConfiguration().get<string>('defaultLanguage'),
+			statementLanguage: globalState.get(statementLanguageKey),
 			languages:
 				question.codeSnippets?.map(({ langSlug, lang }) => ({ id: langSlug, name: lang })) ?? [],
 			...exampleInputs(question),
@@ -251,6 +254,7 @@ class LeetCodePreviewProvider extends LeetCodeWebview {
 			case 'ready':
 				this.ready = true;
 				if (this.options.run) this.startRun();
+				if (this.lastSubmission) this.postSubmission();
 				break;
 			case 'contestQuestion': {
 				const event = this.node.contest;
@@ -269,6 +273,14 @@ class LeetCodePreviewProvider extends LeetCodeWebview {
 				break;
 			case 'page':
 				if (message.request && !this.options.testsOnly) await this.loadPage(message.request);
+				break;
+			case 'statementLanguage':
+				if (
+					!this.node.contest?.live &&
+					!this.options.testsOnly &&
+					(value === 'en' || value === 'zh-TW')
+				)
+					await globalState.update(statementLanguageKey, value);
 				break;
 			case 'submit':
 				if (
@@ -369,28 +381,38 @@ class LeetCodePreviewProvider extends LeetCodeWebview {
 		}
 	}
 
-	public showSubmission(
+	public async showSubmission(
 		filePath: string,
-		slug: string,
+		node: IProblem,
 		result: JudgeResult,
 		code: string,
-	): boolean {
+	): Promise<boolean> {
+		// Submitting from the editor can finish with no problem tab open. Keep the
+		// standalone report as a fallback if the question is unavailable.
+		if (!this.panel && result.ok && !node.contest?.live) {
+			const question = await this.getQuestion(node).catch(() => undefined);
+			if (question && !this.panel) this.show(question, node, { sideMode: true, filePath });
+		}
 		if (
 			!this.panel ||
-			!this.ready ||
 			this.options.testsOnly ||
-			this.options.filePath !== filePath ||
-			this.node.slug !== slug
+			(this.options.filePath && this.options.filePath !== filePath) ||
+			!this.matches(node)
 		)
 			return false;
 		this.lastSubmission = { result, code };
 		this.panel.reveal(this.getWebviewOption().viewColumn, true);
-		this.panel.webview.postMessage({
+		if (this.ready) this.postSubmission();
+		return true;
+	}
+
+	private postSubmission(): void {
+		const { result, code } = this.lastSubmission!;
+		this.panel?.webview.postMessage({
 			command: 'submitted',
 			viewId: this.viewId,
 			detail: highlightedSubmission(submissionResult(result, code)),
 		});
-		return true;
 	}
 
 	private async loadPage(request: PageRequest): Promise<void> {
@@ -398,10 +420,18 @@ class LeetCodePreviewProvider extends LeetCodeWebview {
 		const response = { command: 'page', viewId, requestId: request.requestId };
 		const china =
 			request.source === 'cn' && (request.page === 'solution' || request.page === 'solutions');
+		const requiresSession = request.page !== 'translation';
 		try {
-			if (!leetcodeClient.isSignedIn) throw new Error('Sign in to LeetCode to continue.');
-			const page = await this.pages.load(leetcodeClient.leetcode, request);
-			if (this.viewId !== viewId || !leetcodeClient.isSignedIn) return;
+			if (requiresSession && !leetcodeClient.isSignedIn)
+				throw new Error('Sign in to LeetCode to continue.');
+			const page = await this.pages.load(
+				leetcodeClient.leetcode,
+				request,
+				this.lastSubmission?.result,
+			);
+			if (this.viewId !== viewId) return;
+			if (requiresSession && !leetcodeClient.isSignedIn)
+				throw new Error('Sign in to LeetCode to continue.');
 			if ('article' in page) {
 				const article = page.article;
 				this.panel?.webview.postMessage({
@@ -539,8 +569,12 @@ function renderDescription(q: QuestionDetailQuestion, node: IProblem) {
 	const contest = node.contestName ? button('contest', node.contestName) : '';
 	return `
 		<div class="title-row">
-			<h1>${escape(q.questionFrontendId)}. ${escape(q.title)}</h1>
+			<h1>${escape(q.questionFrontendId)}. <span id="problem-title">${escape(q.title)}</span></h1>
 			${node.state === ProblemState.AC ? `<span class="solved">Solved${icon('M21 12a9 9 0 1 1-9-9q2 0 3 .5 M8 11l4 4 9-10')}</span>` : ''}
+			<button id="statement-language" type="button" aria-controls="statement" title="切換至繁體中文（力扣中國站）">
+				${icon('M2 5h12 M8 3v2 M12 5c-1 6-5 10-10 12 M5 9c2 3 4 5 7 6 M13 21l4.5-11 4.5 11 M14.5 18h6')}
+				<span>繁中</span>
+			</button>
 		</div>
 		<div class="metadata">
 			<span class="difficulty-group">
@@ -551,7 +585,8 @@ function renderDescription(q: QuestionDetailQuestion, node: IProblem) {
 			${companies ? button('companies', 'Companies', icon('M3 21V4h12v17 M15 10h6v11H2 M7 8h.1 M11 8h.1 M7 12h.1 M11 12h.1 M7 16h.1 M11 16h.1') + 'Companies') : ''}
 			${hints ? button('hint', 'Hint', icon('M9 20h6 M9 16c0-3-4-3-4-8a7 7 0 0 1 14 0c0 5-4 5-4 8z') + 'Hint') : ''}
 		</div>
-		<div id="statement">${q.content || '<p>Problem description unavailable.</p>'}</div>
+		<div id="statement-notice" role="status"></div>
+		<div id="statement" lang="en">${q.content || '<p>Problem description unavailable.</p>'}</div>
 		<div class="stats">
 			${rate ? `<span>Acceptance <b>${escape(rate)}</b></span>` : ''}
 			<span>${escape(q.categoryTitle || '')}</span>

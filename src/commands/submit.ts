@@ -55,7 +55,7 @@ export async function submitSolution(uri?: vscode.Uri, expectedSlug?: string): P
 			() => leetcodeClient.submitCode(slug, lang, questionId, code, node.contest),
 		);
 
-		if (!leetCodePreviewProvider.showSubmission(filePath, slug, result, code)) {
+		if (!(await leetCodePreviewProvider.showSubmission(filePath, node, result, code))) {
 			if (node.contest?.live) {
 				vscode.window.showInformationMessage(
 					`${node.contest.title} · ${node.problemIndex}: ${result.state} (#${result.submission_id})`,
