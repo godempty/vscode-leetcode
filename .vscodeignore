@@ -23,9 +23,9 @@ public/scripts/.gitignore
 esbuild.js
 _config.yml
 CLAUDE.md
-thirdpartynotice.txt
 **/*.vsix
 scripts/**
+!scripts/install-browser-sync.py
 node_modules/**
 CLAUDE.md
 AGENTS.md

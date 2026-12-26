@@ -110,6 +110,9 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 				withAuth(() => cache.refreshData()),
 			),
 			vscode.commands.registerCommand('leetnotion.openContest', withAuth(openContest)),
+			vscode.commands.registerCommand('leetnotion.setupBrowserSync', () =>
+				plugin.setupBrowserSync(context),
+			),
 			vscode.commands.registerCommand('leetnotion.signin', () => leetCodeManager.signIn()),
 			vscode.commands.registerCommand('leetnotion.signout', () => leetCodeManager.signOut()),
 			vscode.commands.registerCommand(

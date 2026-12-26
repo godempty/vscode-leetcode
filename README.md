@@ -10,29 +10,38 @@
 
 <p align="center">
   English | <a href="https://github.com/shironek0o/vscode-leetcode/blob/main/README.zh-TW.md">繁體中文</a>
+  | <a href="https://github.com/shironek0o/vscode-leetcode/releases/latest/download/vscode-leetcode.vsix"><strong>Download VSIX</strong></a>
 </p>
 
 ![C++ editor beside a problem statement and sample test results](docs/imgs/workspace.png)
 
 ## Quick start
 
-You’ll need VS Code 1.93 or later on a Linux desktop, Zen or Firefox, and Python 3. To build from source, install Git, Node.js and pnpm.
+Use a local VS Code window (1.93 or later) on a Linux desktop with Python 3 and Zen or Firefox. Browser Sync does not support Remote SSH, WSL or Dev Containers.
 
-1. Build and install the extension, then set up Browser Sync.
+### 1. Install the VS Code extension
 
-   ```bash
-   git clone https://github.com/shironek0o/vscode-leetcode.git
-   cd vscode-leetcode
-   pnpm install --frozen-lockfile
-   pnpm run build
-   code --install-extension ./vscode-leetcode-$(node -p "require('./package.json').version").vsix --force
-   python3 scripts/install-browser-sync.py --install
-   ```
+1. [Download `vscode-leetcode.vsix`](https://github.com/shironek0o/vscode-leetcode/releases/latest/download/vscode-leetcode.vsix) from GitHub Releases. This fork is not on the VS Code Marketplace yet.
+2. In VS Code, press `Ctrl+Shift+P` to open the Command Palette. Type `VSIX`, select **Extensions: Install from VSIX...** and choose the downloaded file. Reload if prompted.
+3. Press `Ctrl+Shift+X` to open Extensions and search for `@id:shironek0o.vscode-leetcode` to verify that **Leetcode** by **shironek0o** is installed.
 
-   Keep the cloned folder in place for Browser Sync, and rerun the Python command if you move it.
+You can also run `code --install-extension ./vscode-leetcode.vsix` in the download folder. To update, download the latest VSIX and install it again.
 
-2. Open `about:debugging#/runtime/this-firefox` in Zen or Firefox, choose **Load Temporary Add-on** and select `browser-sync/manifest.json`. Repeat this step whenever you restart the browser.
-3. Run `Leetcode: Sign In` from the Command Palette, switch to a `leetcode.com` tab where you’re signed in, then click **同步到 Leetcode** in Browser Sync. VS Code stores the session in SecretStorage.
+### 2. Set up Browser Sync
+
+1. Open `about:debugging#/runtime/this-firefox` in Zen or Firefox and keep the tab open.
+2. In VS Code, press `Ctrl+Shift+P` and run **Leetcode: Set Up Browser Sync**. Choose **Set Up and Copy Path** to register the local helper and copy the path to `manifest.json`.
+3. Return to the browser tab and choose **Load Temporary Add-on...**. In the file picker, press `Ctrl+L`, paste the path and press `Enter`.
+
+### 3. Sign in
+
+1. Sign in to [leetcode.com](https://leetcode.com/) in the same browser.
+2. In VS Code, run **Leetcode: Sign In** from the Command Palette.
+3. Return to the signed-in tab. From the browser’s Extensions menu, open **Leetcode Browser Sync** and click **同步到 Leetcode** (Sync to Leetcode).
+
+When VS Code confirms your username, run **Leetcode: Search Problem** to open your first problem. VS Code saves your session locally.
+
+After restarting the browser, repeat step 2 the next time you need to sync. This reloads the temporary add-on.
 
 ## Solve a problem
 
@@ -79,7 +88,19 @@ The `leetnotion` prefix stays for compatibility.
 
 ## Help
 
-If sync stops responding, check that the temporary add-on is loaded and the cloned folder has not moved. If the problem persists, [open an issue](https://github.com/shironek0o/vscode-leetcode/issues) with your VS Code version, browser and reproduction steps, excluding cookies and session data.
+If sync stops responding, check that the add-on is loaded and only one VS Code window is waiting for sign-in. If the problem persists, [open an issue](https://github.com/shironek0o/vscode-leetcode/issues) with your VS Code version, browser and reproduction steps, excluding cookies and session data.
+
+## Build from source
+
+To build your own installer, use Git, Node.js 24 or later and pnpm.
+
+```bash
+git clone https://github.com/shironek0o/vscode-leetcode.git
+cd vscode-leetcode
+pnpm install --frozen-lockfile
+pnpm run build --out ./vscode-leetcode.vsix
+code --install-extension ./vscode-leetcode.vsix
+```
 
 To check your changes, run the tests, linter and TypeScript compiler.
 

@@ -10,29 +10,38 @@
 
 <p align="center">
   <a href="https://github.com/shironek0o/vscode-leetcode#readme">English</a> | 繁體中文
+  | <a href="https://github.com/shironek0o/vscode-leetcode/releases/latest/download/vscode-leetcode.vsix"><strong>下載 VSIX</strong></a>
 </p>
 
 ![左側編輯 C++，右側顯示題目說明與範例測試結果](docs/imgs/workspace.png)
 
 ## 快速開始
 
-請在 Linux 桌面環境安裝 VS Code 1.93 以上版本、Zen 或 Firefox，以及 Python 3。從原始碼建置還需要 Git、Node.js 和 pnpm。
+請在同一台 Linux 電腦安裝 VS Code 1.93 以上版本、Python 3，以及 Zen 或 Firefox。Browser Sync 目前不支援在 Remote SSH、WSL 或 Dev Containers 視窗登入。
 
-1. 建置並安裝擴充功能，接著設定 Browser Sync。
+### 1. 安裝 VS Code 擴充功能
 
-   ```bash
-   git clone https://github.com/shironek0o/vscode-leetcode.git
-   cd vscode-leetcode
-   pnpm install --frozen-lockfile
-   pnpm run build
-   code --install-extension ./vscode-leetcode-$(node -p "require('./package.json').version").vsix --force
-   python3 scripts/install-browser-sync.py --install
-   ```
+1. 從 GitHub Releases [下載 `vscode-leetcode.vsix`](https://github.com/shironek0o/vscode-leetcode/releases/latest/download/vscode-leetcode.vsix)。這個社群分支尚未上架 VS Code Marketplace。
+2. 在 VS Code 按 `Ctrl+Shift+P` 開啟命令選擇區，輸入 `VSIX`，選擇 **Extensions: Install from VSIX...**，再選取剛下載的檔案。若出現提示，請按 **Reload** 重新載入。
+3. 按 `Ctrl+Shift+X` 開啟「擴充功能」，在搜尋框貼上 `@id:shironek0o.vscode-leetcode`，確認清單中有 **shironek0o** 的 **Leetcode**。
 
-   Browser Sync 會用到專案資料夾裡的檔案。如果移動資料夾，請重新執行上面的 Python 指令。
+也可以在下載資料夾執行 `code --install-extension ./vscode-leetcode.vsix`。日後要更新時，下載最新的 VSIX 再安裝一次即可。
 
-2. 在 Zen 或 Firefox 開啟 `about:debugging#/runtime/this-firefox`，點選 **Load Temporary Add-on** 並選擇 `browser-sync/manifest.json`。瀏覽器重啟後需重新載入。
-3. 在 VS Code 的命令選擇區執行 `Leetcode: Sign In`，切到已登入的 `leetcode.com` 分頁後，點擊 Browser Sync 的 **同步到 Leetcode**。登入資訊會儲存在 VS Code SecretStorage。
+### 2. 設定 Browser Sync
+
+1. 在 Zen 或 Firefox 開啟 `about:debugging#/runtime/this-firefox`，保留這個分頁。
+2. 在 VS Code 按 `Ctrl+Shift+P`，執行 **Leetcode: Set Up Browser Sync**，再按 **Set Up and Copy Path**。這會註冊本機同步程式，並複製 `manifest.json` 的完整路徑。
+3. 回到剛才的分頁，點選 **Load Temporary Add-on...**。在選取檔案的視窗按 `Ctrl+L`，貼上路徑，再按 `Enter`。
+
+### 3. 登入 LeetCode
+
+1. 在同一個瀏覽器登入 [leetcode.com](https://leetcode.com/)。
+2. 回到 VS Code，按 `Ctrl+Shift+P` 執行 **Leetcode: Sign In**。
+3. 切回已登入的分頁，從瀏覽器的擴充功能選單開啟 **Leetcode Browser Sync**，點選 **同步到 Leetcode**。
+
+看到 VS Code 顯示你的使用者名稱後，就能執行 **Leetcode: Search Problem** 開始解題。VS Code 會在本機保留登入狀態。
+
+如果瀏覽器曾經重啟，下次需要同步時，請先重做「設定 Browser Sync」，重新載入暫時附加元件。
 
 ## 解題流程
 
@@ -79,7 +88,19 @@ C++ 解答會存到 `contests/<contest-slug>/Q1.<problem-slug>.cpp`。切回同�
 
 ## 疑難排解
 
-如果同步沒有反應，請先確認瀏覽器仍有載入暫時附加元件，且專案資料夾沒有搬動。若仍無法同步，請到 [GitHub 回報問題](https://github.com/shironek0o/vscode-leetcode/issues)，附上 VS Code 版本、瀏覽器與重現步驟，勿貼出 cookie 或登入資訊。
+如果同步沒有反應，請確認瀏覽器已載入附加元件，而且只有一個 VS Code 視窗在等待登入。若仍無法同步，請到 [GitHub 回報問題](https://github.com/shironek0o/vscode-leetcode/issues)，附上 VS Code 版本、瀏覽器與重現步驟，勿貼出 cookie 或登入資訊。
+
+## 從原始碼建置
+
+如果想自行打包，請先安裝 Git、Node.js 24 以上版本和 pnpm。
+
+```bash
+git clone https://github.com/shironek0o/vscode-leetcode.git
+cd vscode-leetcode
+pnpm install --frozen-lockfile
+pnpm run build --out ./vscode-leetcode.vsix
+code --install-extension ./vscode-leetcode.vsix
+```
 
 修改程式碼後，可以用以下指令跑測試、檢查程式碼風格和型別。
 
