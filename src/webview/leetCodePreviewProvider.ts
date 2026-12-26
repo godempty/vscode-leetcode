@@ -523,11 +523,12 @@ function renderDescription(q: QuestionDetailQuestion, node: IProblem) {
 	} catch {
 		// The explorer also provides a rate when statistics are unavailable.
 	}
+	const difficulty = escape(q.difficulty);
 	const rating =
 		node.rating ?? globalState.getProblemRatingMap()?.[q.questionFrontendId]?.Rating ?? 0;
 	const ratingBadge =
 		Number.isSafeInteger(rating) && rating > 0
-			? `<span class="rating" title="Problem rating" aria-label="Rating ${rating}">${rating}</span>`
+			? `<span class="rating ${difficulty}" title="Problem rating" aria-label="Rating ${rating}">${rating}</span>`
 			: '';
 	const contest = node.contestName ? button('contest', node.contestName) : '';
 	return `
@@ -537,7 +538,7 @@ function renderDescription(q: QuestionDetailQuestion, node: IProblem) {
 		</div>
 		<div class="metadata">
 			<span class="difficulty-group">
-				<span class="difficulty ${escape(q.difficulty)}">${escape(q.difficulty)}</span>
+				<span class="difficulty ${difficulty}">${difficulty}</span>
 				${ratingBadge}
 			</span>
 			${tags ? button('topics', 'Topics', icon('M3 3h9l9 9-9 9-9-9z M8 8h.1') + 'Topics') : ''}

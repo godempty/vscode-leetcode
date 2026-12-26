@@ -19,7 +19,6 @@ body {
 	--green: #35c772;
 	--yellow: #ffc14b;
 	--red: #ff6378;
-	--rating: #ff8370;
 	--link: #65a6ff;
 	--pad: clamp(14px, 3.6vw, 22px);
 	--mono: var(--vscode-editor-font-family, monospace);
@@ -43,14 +42,12 @@ body.vscode-high-contrast-light {
 	--green: #137c3f;
 	--yellow: #996200;
 	--red: #c72d48;
-	--rating: #bf3629;
 	--link: #155ace;
 }
 body:is(.vscode-high-contrast, .vscode-high-contrast-light) {
 	--bg: var(--vscode-editor-background);
 	--text: var(--vscode-editor-foreground);
 	--muted: var(--text);
-	--rating: var(--text);
 	--bar: var(--bg);
 	--gutter: var(--line);
 	--link: var(--vscode-textLink-foreground);
@@ -330,7 +327,6 @@ details button:not([data-command='question']) {
 	font-weight: 600;
 }
 .rating {
-	color: var(--rating);
 	font-weight: 500;
 	font-variant-numeric: tabular-nums;
 }
