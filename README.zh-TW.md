@@ -10,7 +10,8 @@
 
 <p align="center">
   <a href="https://github.com/shironek0o/vscode-leetcode#readme">English</a> | 繁體中文
-  | <a href="https://github.com/shironek0o/vscode-leetcode/releases/latest/download/leetcode-by-shironek0o.vsix"><strong>下載 VSIX</strong></a>
+  | <a href="https://marketplace.visualstudio.com/items?itemName=shironek0o.leetcode-shironek0o"><strong>從 Marketplace 安裝</strong></a>
+  | <a href="https://github.com/shironek0o/vscode-leetcode/releases/latest/download/leetcode-by-shironek0o.vsix">下載 VSIX</a>
 </p>
 
 ![左側編輯 C++，右側顯示題目說明與範例測試結果](docs/imgs/workspace.png)
@@ -19,15 +20,27 @@
 
 請在同一台 Linux 電腦安裝 VS Code 1.93 以上版本、Python 3，以及 Zen 或 Firefox。Browser Sync 目前不支援在 Remote SSH、WSL 或 Dev Containers 視窗登入。
 
-### 1. 安裝 VS Code 擴充功能
+### 1. 安裝擴充功能
 
-> 如果已安裝舊版 `shironek0o.vscode-leetcode`，請先停用舊版並重新載入 VS Code，避免兩個版本同時啟用。原本的解答檔和設定會保留，請用 Browser Sync 重新登入。
+> 從 GitHub 初版升級時，請先停用 `shironek0o.vscode-leetcode` 並重新載入 VS Code。原本的解答檔和設定會保留，安裝後請用 Browser Sync 重新登入。
+
+在 VS Code 按 `Ctrl+Shift+X` 開啟「擴充功能」，搜尋 `@id:shironek0o.leetcode-shironek0o`，選取 [Leetcode by shironek0o](https://marketplace.visualstudio.com/items?itemName=shironek0o.leetcode-shironek0o)，點選 **Install**。
+
+也可以在終端機執行以下指令。
+
+```bash
+code --install-extension shironek0o.leetcode-shironek0o
+```
+
+<details>
+<summary>無法使用 Marketplace 時，改用 VSIX 安裝</summary>
 
 1. 從 GitHub Releases [下載 `leetcode-by-shironek0o.vsix`](https://github.com/shironek0o/vscode-leetcode/releases/latest/download/leetcode-by-shironek0o.vsix)。
 2. 在 VS Code 按 `Ctrl+Shift+P` 開啟命令選擇區，輸入 `VSIX`，選擇 **Extensions: Install from VSIX...**，再選取剛下載的檔案。若出現提示，請按 **Reload** 重新載入。
-3. 按 `Ctrl+Shift+X` 開啟「擴充功能」，在搜尋框貼上 `@id:shironek0o.leetcode-shironek0o`，確認清單中有 **Leetcode by shironek0o**。
 
-也可以在下載資料夾執行 `code --install-extension ./leetcode-by-shironek0o.vsix`。日後要更新時，下載最新的 VSIX 再安裝一次即可。
+手動安裝的版本要更新時，下載最新的 VSIX 再安裝一次即可。
+
+</details>
 
 ### 2. 設定 Browser Sync
 

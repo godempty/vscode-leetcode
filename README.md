@@ -10,7 +10,8 @@
 
 <p align="center">
   English | <a href="https://github.com/shironek0o/vscode-leetcode/blob/main/README.zh-TW.md">繁體中文</a>
-  | <a href="https://github.com/shironek0o/vscode-leetcode/releases/latest/download/leetcode-by-shironek0o.vsix"><strong>Download VSIX</strong></a>
+  | <a href="https://marketplace.visualstudio.com/items?itemName=shironek0o.leetcode-shironek0o"><strong>Install from Marketplace</strong></a>
+  | <a href="https://github.com/shironek0o/vscode-leetcode/releases/latest/download/leetcode-by-shironek0o.vsix">Download VSIX</a>
 </p>
 
 ![C++ editor beside a problem statement and sample test results](docs/imgs/workspace.png)
@@ -19,15 +20,27 @@
 
 Use a local VS Code window (1.93 or later) on a Linux desktop with Python 3 and Zen or Firefox. Browser Sync does not support Remote SSH, WSL or Dev Containers.
 
-### 1. Install the VS Code extension
+### 1. Install the extension
 
-> If you installed the earlier GitHub build (`shironek0o.vscode-leetcode`), disable it and reload VS Code before installing this one. Your solution files and settings stay in place. Sign in again with Browser Sync.
+> Upgrading from the original GitHub build? Disable `shironek0o.vscode-leetcode` and reload VS Code first. Your files and settings stay in place. Use Browser Sync to sign in again.
+
+In VS Code, press `Ctrl+Shift+X` to open Extensions. Search for `@id:shironek0o.leetcode-shironek0o`, select [Leetcode by shironek0o](https://marketplace.visualstudio.com/items?itemName=shironek0o.leetcode-shironek0o) and click **Install**.
+
+You can also install it from the terminal.
+
+```bash
+code --install-extension shironek0o.leetcode-shironek0o
+```
+
+<details>
+<summary>Install from a VSIX file if the Marketplace is unavailable</summary>
 
 1. [Download `leetcode-by-shironek0o.vsix`](https://github.com/shironek0o/vscode-leetcode/releases/latest/download/leetcode-by-shironek0o.vsix) from GitHub Releases.
 2. In VS Code, press `Ctrl+Shift+P` to open the Command Palette. Type `VSIX`, select **Extensions: Install from VSIX...** and choose the downloaded file. Reload if prompted.
-3. Press `Ctrl+Shift+X` to open Extensions and search for `@id:shironek0o.leetcode-shironek0o` to verify that **Leetcode by shironek0o** is installed.
 
-You can also run `code --install-extension ./leetcode-by-shironek0o.vsix` in the download folder. To update, download the latest VSIX and install it again.
+To update a manual installation, download the latest VSIX and install it again.
+
+</details>
 
 ### 2. Set up Browser Sync
 
