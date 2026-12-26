@@ -30,10 +30,23 @@ interface Submission {
 interface Article {
 	topicId: number | string;
 	title: string;
-	author?: { userName: string; profile?: { realName?: string } };
+	author?: {
+		userName: string;
+		userAvatar?: string | null;
+		profile?: { realName?: string; userAvatar?: string | null };
+	} | null;
 	hitCount: number;
 	reactions?: { count: number; reactionType: string }[];
 	tags?: { name: string; nameTranslated?: string }[];
+}
+
+export function solutionAuthor(user: Article['author']) {
+	const author = user?.profile?.realName || user?.userName;
+	const avatar = user?.profile?.userAvatar || user?.userAvatar;
+	if (avatar && /^https:\/\/assets\.leetcode\.(?:cn|com)\//i.test(avatar)) {
+		return { author, avatar };
+	}
+	return { author };
 }
 
 const pageSize = 20;
@@ -47,7 +60,7 @@ const solutions = `query solutions($slug: String!, $tags: [String!], $search: St
 		totalNum
 		edges {
 			node {
-				topicId title hitCount author { userName } tags { name }
+				topicId title hitCount author { userName userAvatar } tags { name }
 				reactions { reactionType count }
 			}
 		}
@@ -55,7 +68,7 @@ const solutions = `query solutions($slug: String!, $tags: [String!], $search: St
 }`;
 
 const solution = `query solution($id: ID!) {
-	ugcArticleSolutionArticle(topicId: $id) { title canSee content author { userName } }
+	ugcArticleSolutionArticle(topicId: $id) { title canSee content author { userName userAvatar } }
 }`;
 
 // The Chinese site identifies a solution by its slug rather than a topic number.
@@ -65,7 +78,7 @@ const chinaSolutions = `query chinaSolutions($slug: String!, $tags: [String!], $
         totalNum
         edges {
             node {
-                topicId: slug title hitCount author { userName: username profile { realName } }
+                topicId: slug title hitCount author { userName: username profile { realName userAvatar } }
                 tags { name nameTranslated } reactions: reactionsV2 { reactionType count }
             }
         }
@@ -74,7 +87,7 @@ const chinaSolutions = `query chinaSolutions($slug: String!, $tags: [String!], $
 
 const chinaSolution = `query chinaSolution($id: String!) {
     ugcArticleSolutionArticle: solutionArticle(slug: $id) {
-        title canSee content author { userName: username profile { realName } }
+        title canSee content author { userName: username profile { realName userAvatar } }
     }
 }`;
 
@@ -168,7 +181,7 @@ export class ProblemPages {
 					return {
 						id: node.topicId,
 						title: node.title,
-						author: node.author?.profile?.realName || node.author?.userName,
+						...solutionAuthor(node.author),
 						tags: node.tags?.map((tag) => tag.nameTranslated || tag.name) ?? [],
 						votes: node.reactions?.find((r) => r.reactionType === 'UPVOTE')?.count ?? 0,
 						views: node.hitCount,

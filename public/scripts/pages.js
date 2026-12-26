@@ -19,6 +19,31 @@ function picker(label, choices, current) {
 	return select;
 }
 
+function authorLine({ author, avatar }, stats) {
+	const name = author?.trim() || 'Anonymous';
+	const line = element('small', stats ? 'solution-author' : 'solution-author byline');
+	const icon = element('span', 'author-avatar');
+	icon.setAttribute('aria-hidden', 'true');
+	const initial = Array.from(name)[0].toUpperCase();
+	if (avatar) {
+		const image = element('img');
+		image.alt = '';
+		image.loading = 'lazy';
+		image.decoding = 'async';
+		image.referrerPolicy = 'no-referrer';
+		image.onerror = () => image.replaceWith(initial);
+		image.src = avatar;
+		icon.append(image);
+	} else {
+		icon.textContent = initial;
+	}
+	const label = element('span', 'author-name', name);
+	label.title = name;
+	line.append(icon, label);
+	if (stats) line.append(element('span', 'solution-counts', ' · ' + stats));
+	return line;
+}
+
 function localTime(timestamp) {
 	return new Date(Number(timestamp) * 1000).toLocaleString(undefined, {
 		dateStyle: 'medium',
@@ -191,16 +216,10 @@ export function setupPages(main, config, send, request, setReading, { state, sav
 						row.append(element('strong', null, item.title));
 						const tags = element('div', 'chips');
 						for (const tag of item.tags.slice(0, 5)) tags.append(element('span', null, tag));
-						row.append(
-							tags,
-							element(
-								'small',
-								null,
-								[item.author, item.votes + ' votes', item.views + ' views']
-									.filter(Boolean)
-									.join('  ·  '),
-							),
-						);
+						if (tags.childElementCount) row.append(tags);
+						const votes = item.votes + (item.votes === 1 ? ' vote' : ' votes');
+						const views = item.views + (item.views === 1 ? ' view' : ' views');
+						row.append(authorLine(item, votes + ' · ' + views));
 					} else {
 						const status = element(
 							'strong',
@@ -396,7 +415,7 @@ export function setupPages(main, config, send, request, setReading, { state, sav
 			return;
 		}
 		body.append(element('h1', null, doc.title || 'Editorial'));
-		if (doc.author) body.append(element('small', 'byline', doc.author));
+		if (!official || doc.author) body.append(authorLine(doc));
 		const text = element('div', 'article-text');
 		// Only insert HTML produced by our Markdown renderer with raw HTML disabled.
 		text.innerHTML = doc.html;

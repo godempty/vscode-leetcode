@@ -1,7 +1,7 @@
 import { CredentialCN, type JudgeResult, type LeetCodeAdvanced } from '@leetnotion/leetcode-api';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ProblemPages, submissionResult } from '../src/request/problemPages';
+import { ProblemPages, solutionAuthor, submissionResult } from '../src/request/problemPages';
 
 function stub(...responses: object[]) {
 	const variables: Record<string, unknown>[] = [];
@@ -16,7 +16,13 @@ function stub(...responses: object[]) {
 
 test('solution filters and article access are scoped to this problem', async () => {
 	const pages = new ProblemPages('two-sum');
-	const article = { title: 'A useful solution', content: 'Notes', canSee: true };
+	const avatar = 'https://assets.leetcode.com/users/example/avatar.png';
+	const article = {
+		title: 'A useful solution',
+		content: 'Notes',
+		canSee: true,
+		author: { userName: 'Example', userAvatar: avatar },
+	};
 	const { api, variables } = stub(
 		{
 			ugcArticleSolutionArticles: {
@@ -27,7 +33,7 @@ test('solution filters and article access are scoped to this problem', async () 
 							title: article.title,
 							topicId: 14,
 							hitCount: 30,
-							author: { userName: 'Example' },
+							author: article.author,
 							tags: [{ name: 'C++' }],
 							reactions: [{ reactionType: 'UPVOTE', count: 5 }],
 						},
@@ -55,7 +61,15 @@ test('solution filters and article access are scoped to this problem', async () 
 	});
 	assert.deepEqual(list, {
 		items: [
-			{ id: 14, title: article.title, author: 'Example', tags: ['C++'], votes: 5, views: 30 },
+			{
+				id: 14,
+				title: article.title,
+				author: 'Example',
+				avatar,
+				tags: ['C++'],
+				votes: 5,
+				views: 30,
+			},
 		],
 		hasNext: true,
 	});
@@ -127,18 +141,19 @@ test('the latest submission keeps the exact submitted snapshot and runtime error
 });
 
 test('Chinese solutions use a separate anonymous client, translated tags and source-scoped IDs', async () => {
+	const avatar = 'https://assets.leetcode.cn/users/demo/avatar.png';
 	const node = {
 		topicId: 'example-slug',
 		title: '解題筆記',
 		hitCount: 15,
-		author: { userName: 'example', profile: { realName: '範例' } },
+		author: { userName: 'example', profile: { realName: '範例', userAvatar: avatar } },
 		tags: [
 			{ name: 'Array', nameTranslated: '数组' },
 			{ name: 'C++', nameTranslated: '' },
 		],
 		reactions: [{ reactionType: 'UPVOTE', count: 7 }],
 	};
-	const article = { title: node.title, canSee: true, content: '公式 $a+b$' };
+	const article = { title: node.title, canSee: true, content: '公式 $a+b$', author: node.author };
 	const cn = stub(
 		{ ugcArticleSolutionArticles: { totalNum: 22, edges: [{ node }] } },
 		{ ugcArticleSolutionArticle: article },
@@ -167,6 +182,7 @@ test('Chinese solutions use a separate anonymous client, translated tags and sou
 				id: node.topicId,
 				title: node.title,
 				author: '範例',
+				avatar,
 				views: 15,
 				votes: 7,
 				tags: ['数组', 'C++'],
@@ -214,4 +230,21 @@ test('the reader can retry a failed anonymous connection to China', async (t) =>
 	await assert.rejects(pages.load(global.api, request), /Offline/);
 	assert.equal(init.mock.callCount(), 2);
 	assert.equal(global.variables.length, 0);
+});
+
+test('solution authors keep a readable name when their avatar is absent or untrusted', () => {
+	for (const userAvatar of [
+		null,
+		'',
+		'http://assets.leetcode.cn/icon.png',
+		'https://assets.leetcode.com.example.org/icon.png',
+		'data:text/plain,test',
+	]) {
+		assert.deepEqual(solutionAuthor({ userName: 'Example', userAvatar }), { author: 'Example' });
+	}
+	assert.deepEqual(
+		solutionAuthor({ userName: 'example', profile: { realName: '範例', userAvatar: null } }),
+		{ author: '範例' },
+	);
+	assert.deepEqual(solutionAuthor(null), { author: undefined });
 });

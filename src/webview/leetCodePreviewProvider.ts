@@ -9,7 +9,13 @@ import { explorerNodeManager } from '../explorer/explorerNodeManager';
 import { globalState } from '../globalState';
 import { leetcodeClient } from '../leetCodeClient';
 import { liveQuestion } from '../request/contest';
-import { PageRequest, ProblemPages, ProblemTab, submissionResult } from '../request/problemPages';
+import {
+	PageRequest,
+	ProblemPages,
+	ProblemTab,
+	solutionAuthor,
+	submissionResult,
+} from '../request/problemPages';
 import { Category, IProblem, ProblemState } from '../shared';
 import { handleError } from '../utils/errorUtils';
 import { getWorkspaceConfiguration } from '../utils/settingUtils';
@@ -402,7 +408,7 @@ class LeetCodePreviewProvider extends LeetCodeWebview {
 					...response,
 					article: article && {
 						title: article.title,
-						author: article.author?.profile?.realName || article.author?.userName,
+						...solutionAuthor(article.author),
 						locked: article.canSee === false,
 						html:
 							article.canSee !== false && article.content
